@@ -19,6 +19,7 @@
 #include "property_list_model.hpp"
 #include "status/login_profile.hpp"
 #include "status/status.hpp"
+#include "taildrop/taildrop_sender.hpp"
 
 using LoginProfileModelBase = PropertyListModel<LoginProfile, PropertyListModelOwnership::External>;
 
@@ -51,6 +52,7 @@ public:
 
     Q_PROPERTY(Status *status READ status CONSTANT FINAL)
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT FINAL)
+    Q_PROPERTY(TaildropSender *taildropSender READ taildropSender CONSTANT FINAL)
     Q_PROPERTY(LoginProfileModel *loginProfiles READ loginProfileModel CONSTANT FINAL)
     Q_PROPERTY(QString currentLoginProfileId READ currentLoginProfileId BINDABLE bindableCurrentLoginProfileId NOTIFY currentLoginProfileIdChanged FINAL)
 
@@ -62,6 +64,7 @@ private:
 
     Status *mStatus;
     Preferences *mPreferences;
+    TaildropSender *mTaildropSender;
     QMap<QString, LoginProfile *> mLoginProfiles;
     LoginProfileModel *mLoginProfileModel;
     QMap<QString, Pinger *> mPingers;
@@ -73,6 +76,7 @@ public:
         : QObject(parent)
         , mStatus(new Status(this))
         , mPreferences(new Preferences(this))
+        , mTaildropSender(new TaildropSender(this))
         , mLoginProfileModel(new LoginProfileModel(this))
         , mRefreshTimer(new QTimer(this))
     {
@@ -98,6 +102,11 @@ public:
     [[nodiscard]] auto preferences() const noexcept -> Preferences *
     {
         return mPreferences;
+    }
+
+    [[nodiscard]] auto taildropSender() const noexcept -> TaildropSender *
+    {
+        return mTaildropSender;
     }
 
     [[nodiscard]] auto loginProfileModel() const noexcept -> LoginProfileModel *

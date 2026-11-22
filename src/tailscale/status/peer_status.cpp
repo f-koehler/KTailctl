@@ -1,11 +1,11 @@
 #include "peer_status.hpp"
-// IWYU pragma: no_include <utility>
 
 #include <QJsonValue>
 #include <QStringLiteral>
 #include <QVariant>
 #include <Qt>
 #include <ranges>
+#include <utility>
 
 #include "location.hpp"
 
@@ -47,7 +47,10 @@ void PeerStatus::updateFromJson(QJsonObject &json)
     mExitNodeOption = json.take(QStringLiteral("ExitNodeOption")).toBool();
     mActive = json.take(QStringLiteral("Active")).toBool();
     mPeerApiUrls = json.take(QStringLiteral("PeerApiUrls")).toVariant().toStringList();
-    // mTaildropTargetStatus
+    const int taildropTarget = json.take(QStringLiteral("TaildropTarget")).toInt();
+    mTaildropTargetStatus = (taildropTarget >= 0 && std::cmp_less_equal(taildropTarget, std::to_underlying(TaildropTargetStatus::OwnedByOtherUser)))
+        ? static_cast<TaildropTargetStatus>(taildropTarget)
+        : TaildropTargetStatus::Unknown;
     mNoFileSharingReason = json.take(QStringLiteral("NoFileSharingReason")).toString();
     mSshHostKeys = json.take(QStringLiteral("sshHostKeys")).toVariant().toStringList();
     mShareeNode = json.take(QStringLiteral("ShareeNode")).toBool();

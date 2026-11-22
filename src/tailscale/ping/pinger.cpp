@@ -1,14 +1,10 @@
 #include "pinger.hpp"
 
 #include <QByteArray>
-#include <QCoreApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QJsonValue>
-#include <QMetaObject>
-#include <QMetaType>
-#include <QPointer>
 #include <QStringLiteral>
 #include <QTimer>
 #include <algorithm>
@@ -16,12 +12,11 @@
 #include <libktailctl_wrapper.h>
 #include <memory>
 #include <numeric>
-#include <threadweaver/lambda.h>
-#include <threadweaver/queue.h>
-#include <threadweaver/queueing.h>
 #include <utility>
 
 #include "tailscale/go_buffer.hpp"
+#include "tailscale/go_string.hpp"
+#include "tailscale/run_in_background.hpp"
 
 namespace
 {
@@ -32,12 +27,9 @@ auto performPing(const QString &address, double timeoutSeconds) -> PingSample
     PingSample sample;
     sample.time = QDateTime::currentDateTimeUtc();
 
-    const QByteArray addrUtf8 = address.toUtf8();
-    GoString goAddr;
-    goAddr.p = addrUtf8.constData();
-    goAddr.n = static_cast<GoInt>(addrUtf8.size());
+    GoStringHolder goAddr(address);
 
-    const std::unique_ptr<char, decltype(&free)> json_str(tailscalePing(&goAddr, timeoutSeconds), &free);
+    const std::unique_ptr<char, decltype(&free)> json_str(tailscalePing(goAddr.get(), timeoutSeconds), &free);
     if (!json_str) {
         sample.error = QStringLiteral("ping failed");
         return sample;
@@ -118,20 +110,16 @@ void Pinger::pingNow()
     }
     mInFlight = true;
 
-    const QString target = mAddress;
-    const double timeout = mTimeoutSeconds;
-    const QPointer<Pinger> self(this);
-
-    // Run the blocking ping on a ThreadWeaver worker, then hop back to the main
-    // thread (guarded by a QPointer) to deliver the result safely.
-    ThreadWeaver::Queue::instance()->enqueue(ThreadWeaver::make_job([target, timeout, self]() -> void {
-        const PingSample sample = performPing(target, timeout);
-        QMetaObject::invokeMethod(qApp, [self, sample]() -> void {
-            if (self) {
-                self->onSampleReady(sample);
-            }
+    // Run the blocking ping on a ThreadWeaver worker, then deliver the result on
+    // the main thread (skipped if this Pinger was destroyed in the meantime).
+    runInBackground(
+        this,
+        [target = mAddress, timeout = mTimeoutSeconds]() {
+            return performPing(target, timeout);
+        },
+        [](Pinger &pinger, const PingSample &sample) {
+            pinger.onSampleReady(sample);
         });
-    }));
 }
 
 void Pinger::onSampleReady(const PingSample &sample)
