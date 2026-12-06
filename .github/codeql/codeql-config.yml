@@ -1,0 +1,7 @@
+---
+name: KTailctl CodeQL config
+paths-ignore:
+  - build
+  - "**/*_autogen/**"
+  - "**/moc_*.cpp"
+  - "**/qrc_*.cpp"
