@@ -3,6 +3,14 @@
 [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/f-koehler/KTailctl/ci.yml)](https://github.com/f-koehler/KTailctl/actions/workflows/ci.yml)
 [![GitHub](https://img.shields.io/github/license/f-koehler/KTailctl)](https://github.com/f-koehler/KTailctl)
 [![Flathub](https://img.shields.io/flathub/downloads/org.fkoehler.KTailctl)](https://flathub.org/apps/org.fkoehler.KTailctl)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=f-koehler_KTailctl&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=f-koehler_KTailctl)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=f-koehler_KTailctl&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=f-koehler_KTailctl)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=f-koehler_KTailctl&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=f-koehler_KTailctl)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=f-koehler_KTailctl&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=f-koehler_KTailctl)
+[![Maintainability issues](https://sonarcloud.io/api/project_badges/measure?project=f-koehler_KTailctl&metric=software_quality_maintainability_issues)](https://sonarcloud.io/summary/new_code?id=f-koehler_KTailctl)
+[![Reliability issues](https://sonarcloud.io/api/project_badges/measure?project=f-koehler_KTailctl&metric=software_quality_reliability_issues)](https://sonarcloud.io/summary/new_code?id=f-koehler_KTailctl)
+[![Security issues](https://sonarcloud.io/api/project_badges/measure?project=f-koehler_KTailctl&metric=software_quality_security_issues)](https://sonarcloud.io/summary/new_code?id=f-koehler_KTailctl)
+[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=f-koehler_KTailctl&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=f-koehler_KTailctl)
 
 KTailctl is a GUI for monitoring and managing [Tailscale](https://tailscale.com) on Linux, built with KDE Frameworks and Kirigami. It provides a native KDE experience for controlling your Tailscale network, including a system tray icon for quick access.
 
