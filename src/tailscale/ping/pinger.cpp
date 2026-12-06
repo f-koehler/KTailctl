@@ -11,10 +11,11 @@
 #include <ThreadWeaver/ThreadWeaver>
 #include <algorithm>
 #include <cstdlib>
-#include <cstring>
 #include <libktailctl_wrapper.h>
 #include <memory>
 #include <utility>
+
+#include "tailscale/go_buffer.hpp"
 
 namespace
 {
@@ -36,7 +37,7 @@ auto performPing(const QString &address, double timeoutSeconds) -> PingSample
         return sample;
     }
 
-    const QByteArray buffer(json_str.get(), static_cast<qsizetype>(strlen(json_str.get())));
+    const QByteArray buffer = goCStringToByteArray(json_str.get());
     QJsonParseError error;
     const QJsonDocument doc = QJsonDocument::fromJson(buffer, &error);
     if (error.error != QJsonParseError::NoError) {

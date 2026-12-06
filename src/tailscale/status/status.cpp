@@ -15,7 +15,6 @@
 #include <QStringLiteral>
 #include <QVariant>
 #include <cstdlib>
-#include <cstring>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -27,6 +26,7 @@
 #include "peer_status.hpp"
 #include "self_hosted_exit_node_model.hpp"
 #include "tailnet_status.hpp"
+#include "tailscale/go_buffer.hpp"
 
 namespace
 {
@@ -131,7 +131,7 @@ auto readStatusJson() -> std::optional<QJsonObject>
         return std::nullopt;
     }
 
-    const QByteArray json_buffer(json_str.get(), static_cast<qsizetype>(strlen(json_str.get())));
+    const QByteArray json_buffer = goCStringToByteArray(json_str.get());
     QJsonParseError error;
     const QJsonDocument json = QJsonDocument::fromJson(json_buffer, &error);
     if (error.error != QJsonParseError::NoError) {

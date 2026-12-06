@@ -14,13 +14,13 @@
 #include <QTimer>
 #include <QVariantMap>
 #include <cstdlib>
-#include <cstring>
 #include <libktailctl_wrapper.h>
 #include <memory>
 #include <qtypes.h>
 
 #include "ktailctl_config.h"
 #include "logging_tailscale_preferences.hpp"
+#include "tailscale/go_buffer.hpp"
 
 void Preferences::_set_preference(const QString &key, const QVariant &value) const
 {
@@ -46,7 +46,7 @@ void Preferences::refresh()
         qCWarning(Logging::Tailscale::Preferences) << "Failed to get tailscale preferences (access denied)";
         return;
     }
-    const QByteArray json_buffer(json_str.get(), static_cast<qsizetype>(strlen(json_str.get())));
+    const QByteArray json_buffer = goCStringToByteArray(json_str.get());
     QJsonParseError error;
     const QJsonDocument json = QJsonDocument::fromJson(json_buffer, &error);
     if (error.error != QJsonParseError::NoError) {

@@ -13,7 +13,6 @@
 #include <QStringLiteral>
 #include <QTimer>
 #include <cstdlib>
-#include <cstring>
 #include <libktailctl_wrapper.h>
 #include <memory>
 #include <qtypes.h>
@@ -22,6 +21,7 @@
 #include "logging_tailscale.hpp"
 #include "login_profile.hpp"
 #include "status.hpp"
+#include "tailscale/go_buffer.hpp"
 
 static constexpr int tailscale_toggle_refresh_delay_ms = 200;
 
@@ -91,7 +91,7 @@ void Tailscale::refreshLoginProfiles()
         qCWarning(Logging::TailscaleMain) << "Failed to get login profiles (access denied)";
         return;
     }
-    const QByteArray json_buffer(json_str.get(), static_cast<qsizetype>(strlen(json_str.get())));
+    const QByteArray json_buffer = goCStringToByteArray(json_str.get());
     QJsonParseError error;
     const QJsonDocument json = QJsonDocument::fromJson(json_buffer, &error);
     if (error.error != QJsonParseError::NoError) {
