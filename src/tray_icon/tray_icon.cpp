@@ -18,6 +18,7 @@
 #include "tray_icon/tray_menu_exit_nodes.hpp"
 #include "tray_icon/tray_menu_peers.hpp"
 #include "tray_icon/tray_menu_self.hpp"
+#include "tray_icon/tray_menu_settings.hpp"
 
 TrayIcon::TrayIcon(Tailscale *tailscale, QObject *parent)
     : QSystemTrayIcon(QIcon::fromTheme(QStringLiteral("unknown")), parent)
@@ -27,6 +28,7 @@ TrayIcon::TrayIcon(Tailscale *tailscale, QObject *parent)
     , mMenuSelf(new TrayMenuSelf(tailscale))
     , mMenuPeers(new TrayMenuPeers(tailscale))
     , mMenuExitNodes(new TrayMenuExitNodes(tailscale))
+    , mMenuSettings(new TrayMenuSettings(tailscale))
     , mActionShow(new QAction(QIcon::fromTheme(QStringLiteral("window")), QStringLiteral("Show")))
     , mActionStart(new QAction(QIcon::fromTheme(QStringLiteral("media-playback-start")), QStringLiteral("Start")))
     , mActionStop(new QAction(QIcon::fromTheme(QStringLiteral("process-stop")), QStringLiteral("Stop")))
@@ -39,6 +41,7 @@ TrayIcon::TrayIcon(Tailscale *tailscale, QObject *parent)
     mContextMenu->addMenu(mMenuSelf);
     mContextMenu->addMenu(mMenuPeers);
     mContextMenu->addMenu(mMenuExitNodes);
+    mContextMenu->addMenu(mMenuSettings);
     mContextMenu->addAction(mActionStart);
     mContextMenu->addAction(mActionStop);
     mContextMenu->addSeparator();
