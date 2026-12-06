@@ -56,6 +56,8 @@ void applyLoggingRules()
 }
 }
 
+void qml_register_types_org_fkoehler_KTailctl();
+
 auto main(int argc, char *argv[]) -> int
 {
     const QApplication app(argc, argv);
@@ -108,10 +110,8 @@ auto main(int argc, char *argv[]) -> int
     auto *tray_icon_themes = new TrayIconThemes();
     TrayIconThemes::setQmlInstance(tray_icon_themes);
 
-    // Forward-declared here; defined in the generated ktailctl_qmltyperegistrations.cpp.
     // Called explicitly because QQmlModuleRegistration's lazy-callback is not reliably
     // triggered when the module is loaded from a file-system qmldir without a plugin line.
-    void qml_register_types_org_fkoehler_KTailctl();
     qml_register_types_org_fkoehler_KTailctl();
 
     auto engine = std::make_unique<QQmlApplicationEngine>();
