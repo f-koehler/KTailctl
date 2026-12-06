@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <libktailctl_wrapper.h>
 #include <memory>
+#include <numeric>
 #include <utility>
 
 #include "tailscale/go_buffer.hpp"
@@ -112,14 +113,14 @@ void Pinger::pingNow()
     }
     mInFlight = true;
 
-    const QString address = mAddress;
+    const QString target = mAddress;
     const double timeout = mTimeoutSeconds;
     const QPointer<Pinger> self(this);
 
     // Run the blocking ping on a ThreadWeaver worker, then hop back to the main
     // thread (guarded by a QPointer) to deliver the result safely.
-    ThreadWeaver::Queue::instance()->enqueue(ThreadWeaver::make_job([address, timeout, self]() {
-        const PingSample sample = performPing(address, timeout);
+    ThreadWeaver::Queue::instance()->enqueue(ThreadWeaver::make_job([target, timeout, self]() {
+        const PingSample sample = performPing(target, timeout);
         QMetaObject::invokeMethod(qApp, [self, sample]() {
             if (self) {
                 self->onSampleReady(sample);
@@ -142,11 +143,9 @@ void Pinger::onSampleReady(const PingSample &sample)
         mHistoryTimes.removeFirst();
     }
 
-    double maxLatency = 0.0;
-    for (const QVariant &value : std::as_const(mHistory)) {
-        maxLatency = std::max(maxLatency, value.toDouble());
-    }
-    mMaxLatencyMs = maxLatency;
+    mMaxLatencyMs = std::accumulate(mHistory.cbegin(), mHistory.cend(), 0.0, [](double maxLatency, const QVariant &value) {
+        return std::max(maxLatency, value.toDouble());
+    });
     Q_EMIT historyChanged();
 
     if (mRunning) {
