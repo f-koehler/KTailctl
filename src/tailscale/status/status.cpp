@@ -15,7 +15,6 @@
 #include <QStringLiteral>
 #include <QVariant>
 #include <cstdlib>
-#include <cstring>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -27,6 +26,7 @@
 #include "peer_status.hpp"
 #include "self_hosted_exit_node_model.hpp"
 #include "tailnet_status.hpp"
+#include "tailscale/go_buffer.hpp"
 
 namespace
 {
@@ -125,13 +125,13 @@ void updatePeers(QJsonObject &json, QMap<QString, PeerStatus *> &peers, PeerMode
 // Fetches and parses the status JSON from the Go wrapper, logs and returns nothing on failure.
 auto readStatusJson() -> std::optional<QJsonObject>
 {
-    const std::unique_ptr<char, decltype(&free)> json_str(tailscale_status(), &free);
+    const std::unique_ptr<char, decltype(&free)> json_str(tailscaleStatus(), &free);
     if (!json_str) {
         qCWarning(Logging::Tailscale::Status) << "Failed to get tailscale status (access denied)";
         return std::nullopt;
     }
 
-    const QByteArray json_buffer(json_str.get(), static_cast<qsizetype>(strlen(json_str.get())));
+    const QByteArray json_buffer = goCStringToByteArray(json_str.get());
     QJsonParseError error;
     const QJsonDocument json = QJsonDocument::fromJson(json_buffer, &error);
     if (error.error != QJsonParseError::NoError) {
@@ -143,7 +143,7 @@ auto readStatusJson() -> std::optional<QJsonObject>
 
 auto readSuggestedExitNodeId() -> QString
 {
-    const std::unique_ptr<char, decltype(&free)> suggested(tailscale_suggest_exit_node(), &free);
+    const std::unique_ptr<char, decltype(&free)> suggested(tailscaleSuggestExitNode(), &free);
     if (suggested && *suggested != '\0') {
         return QString::fromUtf8(suggested.get());
     }
@@ -182,7 +182,7 @@ void Status::refresh()
     {
         const QMutexLocker lock(&mMutex);
 
-        if (tailscale_daemon_running() == 0) {
+        if (tailscaleDaemonRunning() == 0) {
             emitBackendStateChanged = mDaemonRunning; // daemon just stopped
             mDaemonRunning = false;
             qCWarning(Logging::Tailscale::Status) << "Failed to get tailscale status (daemon not running)";

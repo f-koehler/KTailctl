@@ -14,13 +14,13 @@
 #include <QTimer>
 #include <QVariantMap>
 #include <cstdlib>
-#include <cstring>
 #include <libktailctl_wrapper.h>
 #include <memory>
 #include <qtypes.h>
 
 #include "ktailctl_config.h"
 #include "logging_tailscale_preferences.hpp"
+#include "tailscale/go_buffer.hpp"
 
 void Preferences::_set_preference(const QString &key, const QVariant &value) const
 {
@@ -30,7 +30,7 @@ void Preferences::_set_preference(const QString &key, const QVariant &value) con
     const QByteArray json = QJsonDocument::fromVariant(QVariantMap{{key, value}}).toJson();
     string.n = json.size();
     string.p = json.data();
-    if (tailscale_set_preferences(&string) == 0) {
+    if (tailscaleSetPreferences(&string) == 0) {
         qCCritical(Logging::Tailscale::Preferences) << "Failed to set preferences!";
     } else {
         QTimer::singleShot(preferences_update_dealy_ms, this, &Preferences::refresh);
@@ -41,12 +41,12 @@ void Preferences::refresh()
 {
     const QMutexLocker lock(&mMutex);
 
-    const std::unique_ptr<char, decltype(&free)> json_str(tailscale_prefs(), &free);
+    const std::unique_ptr<char, decltype(&free)> json_str(tailscalePrefs(), &free);
     if (!json_str) {
         qCWarning(Logging::Tailscale::Preferences) << "Failed to get tailscale preferences (access denied)";
         return;
     }
-    const QByteArray json_buffer(json_str.get(), static_cast<qsizetype>(strlen(json_str.get())));
+    const QByteArray json_buffer = goCStringToByteArray(json_str.get());
     QJsonParseError error;
     const QJsonDocument json = QJsonDocument::fromJson(json_buffer, &error);
     if (error.error != QJsonParseError::NoError) {

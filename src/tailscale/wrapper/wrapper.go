@@ -16,16 +16,16 @@ import (
 
 var client local.Client
 
-//export tailscale_down
-func tailscale_down() {
+//export tailscaleDown
+func tailscaleDown() {
 	ctx := context.Background()
 	status, err := client.Status(ctx)
 	if err != nil {
-		log_critical(fmt.Sprintf("failed to get tailscale status: %v", err))
+		logCritical(fmt.Sprintf("failed to get tailscale status: %v", err))
 		return
 	}
 	if status.BackendState == "Stopped" {
-		log_warning("tailscale already down")
+		logWarning("tailscale already down")
 		return
 	}
 
@@ -36,40 +36,40 @@ func tailscale_down() {
 		WantRunningSet: true,
 	})
 	if err != nil {
-		log_critical(fmt.Sprintf("failed bring tailscale down: %v", err))
+		logCritical(fmt.Sprintf("failed bring tailscale down: %v", err))
 	}
 }
 
-//export tailscale_up
-func tailscale_up() {
-	log_info("tailscale up")
+//export tailscaleUp
+func tailscaleUp() {
+	logInfo("tailscale up")
 	args := []string{"up"}
 	if err := cli.Run(args); err != nil {
-		log_critical(fmt.Sprintf("failed to bring tailscale up: %v", err))
+		logCritical(fmt.Sprintf("failed to bring tailscale up: %v", err))
 	}
 }
 
-//export tailscale_status
-func tailscale_status() *C.char {
+//export tailscaleStatus
+func tailscaleStatus() *C.char {
 	status, err := client.Status(context.Background())
 	if err != nil {
-		log_critical(fmt.Sprintf("failed to get tailscale status: %v", err))
+		logCritical(fmt.Sprintf("failed to get tailscale status: %v", err))
 		return nil
 	}
 	j, err := json.MarshalIndent(status, "", "  ")
 	if err != nil {
-		log_critical(fmt.Sprintf("failed to serialize tailscale status: %v", err))
+		logCritical(fmt.Sprintf("failed to serialize tailscale status: %v", err))
 		return nil
 	}
 
 	return C.CString(string(j))
 }
 
-//export tailscale_accounts
-func tailscale_accounts() *C.char {
+//export tailscaleAccounts
+func tailscaleAccounts() *C.char {
 	current, all, err := client.ProfileStatus(context.Background())
 	if err != nil {
-		log_critical(fmt.Sprintf("failed to get account status: %v", err))
+		logCritical(fmt.Sprintf("failed to get account status: %v", err))
 		return nil
 	}
 	accounts := []ipn.LoginProfile{current}
@@ -83,43 +83,43 @@ func tailscale_accounts() *C.char {
 		CurrentID ipn.ProfileID      `json:"currentID"`
 	}{accounts, current.ID}, "", " ")
 	if err != nil {
-		log_critical(fmt.Sprintf("failed to create JSON for tailscale accounts: %v", err))
+		logCritical(fmt.Sprintf("failed to create JSON for tailscale accounts: %v", err))
 		return nil
 	}
 	return C.CString(string(j))
 }
 
-//export tailscale_switch_account
-func tailscale_switch_account(account *string) bool {
+//export tailscaleSwitchAccount
+func tailscaleSwitchAccount(account *string) bool {
 	current, all, err := client.ProfileStatus(context.Background())
 	if err != nil {
-		log_critical(fmt.Sprintf("failed to get account status for switching: %v", err))
+		logCritical(fmt.Sprintf("failed to get account status for switching: %v", err))
 		return false
 	}
 
 	profileID := findProfileID(all, *account)
 	if profileID == "" {
-		log_critical(fmt.Sprintf("failed to find profile for account %v", *account))
+		logCritical(fmt.Sprintf("failed to find profile for account %v", *account))
 		return false
 	}
 
 	if profileID == current.ID {
-		log_warning(fmt.Sprintf("account %v already active", *account))
+		logWarning(fmt.Sprintf("account %v already active", *account))
 		return true
 	}
 
 	if err := client.SwitchProfile(context.Background(), profileID); err != nil {
-		log_critical(fmt.Sprintf("failed to switch profile: %v", err))
+		logCritical(fmt.Sprintf("failed to switch profile: %v", err))
 		return false
 	}
 
-	log_info("switched account to " + *account)
+	logInfo("switched account to " + *account)
 
 	return true
 }
 
-//export tailscale_daemon_running
-func tailscale_daemon_running() bool {
+//export tailscaleDaemonRunning
+func tailscaleDaemonRunning() bool {
 	_, err := os.Stat(paths.DefaultTailscaledSocket())
 	return err == nil
 }

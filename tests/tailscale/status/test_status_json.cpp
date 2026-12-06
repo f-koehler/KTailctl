@@ -5,7 +5,7 @@
 
 #include "tailscale/status/status.hpp"
 
-// Status::Status() calls refresh() → tailscale_status() in its constructor.
+// Status::Status() calls refresh() → tailscaleStatus() in its constructor.
 // tailscale_wrapper_stub.cpp provides a stub that returns "{}", so the
 // constructor completes with all fields at defaults. Tests then call
 // updateFromJson() directly with crafted JSON to exercise the parsing logic.

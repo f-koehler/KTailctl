@@ -10,31 +10,31 @@ import (
 	"unsafe"
 )
 
-func log_critical(message string) {
+func logCritical(message string) {
 	msg := C.CString(message)
 	defer C.free(unsafe.Pointer(msg))
 	C.ktailctl_critical(msg)
 }
 
-func log_debug(message string) {
+func logDebug(message string) {
 	msg := C.CString(message)
 	defer C.free(unsafe.Pointer(msg))
 	C.ktailctl_debug(msg)
 }
 
-func log_info(message string) {
+func logInfo(message string) {
 	msg := C.CString(message)
 	defer C.free(unsafe.Pointer(msg))
 	C.ktailctl_info(msg)
 }
 
-func log_warning(message string) {
+func logWarning(message string) {
 	msg := C.CString(message)
 	defer C.free(unsafe.Pointer(msg))
 	C.ktailctl_warning(msg)
 }
 
-func log_critical_error(err error) {
+func logCriticalError(err error) {
 	msg := C.CString(fmt.Sprintln(err))
 	defer C.free(unsafe.Pointer(msg))
 	C.ktailctl_critical(msg)
