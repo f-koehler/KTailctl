@@ -8,6 +8,7 @@
 #include <QJsonValueRef>
 #include <QKeyValueIterator>
 #include <QLoggingCategory>
+#include <QMap>
 #include <QMessageLogger>
 #include <QMutexLocker>
 #include <QSet>
@@ -16,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include "exit_node_status.hpp"
@@ -25,6 +27,129 @@
 #include "peer_status.hpp"
 #include "self_hosted_exit_node_model.hpp"
 #include "tailnet_status.hpp"
+
+namespace
+{
+auto parseBackendState(const QString &str) -> Status::BackendState
+{
+    using enum Status::BackendState;
+    if (str == QStringLiteral("NoState")) {
+        return NoState;
+    }
+    if (str == QStringLiteral("NeedsLogin")) {
+        return NeedsLogin;
+    }
+    if (str == QStringLiteral("NeedsMachineAuth")) {
+        return NeedsMachineAuth;
+    }
+    if (str == QStringLiteral("Stopped")) {
+        return Stopped;
+    }
+    if (str == QStringLiteral("Starting")) {
+        return Starting;
+    }
+    if (str == QStringLiteral("Running")) {
+        return Running;
+    }
+    qCCritical(Logging::Tailscale::Status) << "Unknown BackendState value:" << str;
+    return NoState;
+}
+
+// Creates, updates or (if the key is missing from the JSON) removes a child object that mirrors a JSON sub-object.
+template<typename Child, typename Property>
+void updateChild(QJsonObject &json, const QString &key, Property &property, QObject *parent)
+{
+    if (!json.contains(key)) [[unlikely]] {
+        if (property.value() != nullptr) {
+            property.value()->deleteLater();
+            property = nullptr;
+        }
+        return;
+    }
+
+    auto childJson = json.take(key).toObject();
+    if (property.value() == nullptr) [[unlikely]] {
+        property = new Child(parent);
+    }
+    property.value()->updateFromJson(childJson);
+}
+
+void upsertPeer(const QString &peerId, QJsonObject &peerJson, QMap<QString, PeerStatus *> &peers, PeerModel *model, QObject *parent)
+{
+    auto pos = peers.find(peerId);
+    const bool isNew = pos == peers.end();
+    if (isNew) [[unlikely]] {
+        pos = peers.insert(peerId, new PeerStatus(parent));
+    }
+    pos.value()->updateFromJson(peerJson);
+    if (isNew) [[unlikely]] {
+        model->addItem(pos.value());
+    } else {
+        model->notifyItemChanged(pos.value());
+    }
+}
+
+void removePeer(const QString &peerId, QMap<QString, PeerStatus *> &peers, PeerModel *model)
+{
+    auto pos = peers.find(peerId);
+    if (pos == peers.end()) [[unlikely]] {
+        // This should not happen
+        return;
+    }
+    model->removeItem(model->indexOf(pos.value()));
+    pos.value()->deleteLater();
+    peers.erase(pos);
+}
+
+void updatePeers(QJsonObject &json, QMap<QString, PeerStatus *> &peers, PeerModel *model, QObject *parent)
+{
+    if (!json.contains(QStringLiteral("Peer"))) [[unlikely]] {
+        model->clear();
+        peers.clear();
+        return;
+    }
+
+    auto peerJson = json.take(QStringLiteral("Peer")).toObject();
+    QSet peersToRemove(peers.keyBegin(), peers.keyEnd());
+    for (auto [_id, data] : peerJson.asKeyValueRange()) {
+        auto obj = data.toObject();
+        const auto peerId = obj.value(QStringLiteral("ID")).toString();
+        upsertPeer(peerId, obj, peers, model, parent);
+        peersToRemove.remove(peerId);
+    }
+    for (const auto &peerId : peersToRemove) {
+        removePeer(peerId, peers, model);
+    }
+}
+
+// Fetches and parses the status JSON from the Go wrapper, logs and returns nothing on failure.
+auto readStatusJson() -> std::optional<QJsonObject>
+{
+    const std::unique_ptr<char, decltype(&free)> json_str(tailscale_status(), &free);
+    if (!json_str) {
+        qCWarning(Logging::Tailscale::Status) << "Failed to get tailscale status (access denied)";
+        return std::nullopt;
+    }
+
+    const QByteArray json_buffer(json_str.get(), static_cast<qsizetype>(strlen(json_str.get())));
+    QJsonParseError error;
+    const QJsonDocument json = QJsonDocument::fromJson(json_buffer, &error);
+    if (error.error != QJsonParseError::NoError) {
+        qCCritical(Logging::Tailscale::Status) << error.errorString();
+        return std::nullopt;
+    }
+    return json.object();
+}
+
+auto readSuggestedExitNodeId() -> QString
+{
+    const std::unique_ptr<char, decltype(&free)> suggested(tailscale_suggest_exit_node(), &free);
+    if (suggested && *suggested != '\0') {
+        return QString::fromUtf8(suggested.get());
+    }
+    return {};
+}
+} // anonymous namespace
 
 Status::Status(QObject *parent)
     : QObject(parent)
@@ -49,7 +174,7 @@ auto Status::peerWithId(const QString &peerId) const noexcept -> PeerStatus *
     return pos.value();
 }
 
-void Status::refresh() // NOLINT(readability-function-cognitive-complexity)
+void Status::refresh()
 {
     bool emitBackendStateChanged = false;
     bool emitExitNodeStatusChanged = false;
@@ -64,33 +189,15 @@ void Status::refresh() // NOLINT(readability-function-cognitive-complexity)
         } else {
             mDaemonRunning = true;
 
-            const std::unique_ptr<char, decltype(&free)> json_str(tailscale_status(), &free);
-            if (!json_str) {
-                qCWarning(Logging::Tailscale::Status) << "Failed to get tailscale status (access denied)";
-            } else {
-                const QByteArray json_buffer(json_str.get(), static_cast<qsizetype>(strlen(json_str.get())));
-                QJsonParseError error;
-                const QJsonDocument json = QJsonDocument::fromJson(json_buffer, &error);
-                if (error.error != QJsonParseError::NoError) {
-                    qCCritical(Logging::Tailscale::Status) << error.errorString();
-                } else {
-                    QJsonObject json_obj = json.object();
+            if (auto json = readStatusJson()) {
+                auto *const oldExitNodeStatus = mExitNodeStatus.value();
 
-                    auto *const oldExitNodeStatus = mExitNodeStatus.value();
+                updateFromJson(*json);
 
-                    updateFromJson(json_obj);
+                emitExitNodeStatusChanged = (mExitNodeStatus.value() != oldExitNodeStatus);
+                mSuggestedExitNodeId = readSuggestedExitNodeId();
 
-                    emitExitNodeStatusChanged = (mExitNodeStatus.value() != oldExitNodeStatus);
-
-                    const std::unique_ptr<char, decltype(&free)> suggested(tailscale_suggest_exit_node(), &free);
-                    if (suggested && *suggested != '\0') {
-                        mSuggestedExitNodeId = QString::fromUtf8(suggested.get());
-                    } else {
-                        mSuggestedExitNodeId = QString();
-                    }
-
-                    qCDebug(Logging::Tailscale::Status) << "Status refreshed";
-                }
+                qCDebug(Logging::Tailscale::Status) << "Status refreshed";
             }
         }
     }
@@ -105,110 +212,27 @@ void Status::refresh() // NOLINT(readability-function-cognitive-complexity)
     }
 }
 
-void Status::updateFromJson(QJsonObject &json) // NOLINT(readability-function-cognitive-complexity)
+void Status::updateFromJson(QJsonObject &json)
 {
     mVersion = json.take(QStringLiteral("Version")).toString();
     mIsTun = json.take(QStringLiteral("TUN")).toBool();
-    {
-        const auto str = json.take(QStringLiteral("BackendState")).toString();
-        using enum BackendState;
-        const auto old = mBackendState.value();
-        if (str == QStringLiteral("NoState")) {
-            mBackendState = NoState;
-        } else if (str == QStringLiteral("NeedsLogin")) {
-            mBackendState = NeedsLogin;
-        } else if (str == QStringLiteral("NeedsMachineAuth")) {
-            mBackendState = NeedsMachineAuth;
-        } else if (str == QStringLiteral("Stopped")) {
-            mBackendState = Stopped;
-        } else if (str == QStringLiteral("Starting")) {
-            mBackendState = Starting;
-        } else if (str == QStringLiteral("Running")) {
-            mBackendState = Running;
-        } else {
-            qCCritical(Logging::Tailscale::Status) << "Unknown BackendState value:" << str;
-            mBackendState = NoState;
-        }
-        qCDebug(Logging::Tailscale::Status) << "BackendState:" << old << "->" << mBackendState.value();
-        if (mBackendState.value() != old) {
-            Q_EMIT backendStateChanged();
-        }
+
+    const auto oldBackendState = mBackendState.value();
+    mBackendState = parseBackendState(json.take(QStringLiteral("BackendState")).toString());
+    qCDebug(Logging::Tailscale::Status) << "BackendState:" << oldBackendState << "->" << mBackendState.value();
+    if (mBackendState.value() != oldBackendState) {
+        Q_EMIT backendStateChanged();
     }
+
     mHaveNodeKey = json.take(QStringLiteral("HaveNodeKey")).toBool();
     mAuthUrl = json.take(QStringLiteral("AuthUrl")).toString();
     mTailscaleIps = json.take(QStringLiteral("TailscaleIps")).toVariant().toStringList();
 
-    if (json.contains(QStringLiteral("Self"))) [[likely]] {
-        auto selfJson = json.take(QStringLiteral("Self")).toObject();
-        if (mSelf.value() == nullptr) [[unlikely]] {
-            mSelf = new PeerStatus(this);
-        }
-        mSelf->updateFromJson(selfJson);
-    } else [[unlikely]] {
-        if (mSelf.value() != nullptr) {
-            mSelf->deleteLater();
-            mSelf = nullptr;
-        }
-    }
-
-    if (json.contains(QStringLiteral("ExitNodeStatus"))) [[likely]] {
-        auto exitNodeStatusJson = json.take(QStringLiteral("ExitNodeStatus")).toObject();
-        if (mExitNodeStatus.value() == nullptr) [[unlikely]] {
-            mExitNodeStatus = new ExitNodeStatus(this);
-        }
-        mExitNodeStatus->updateFromJson(exitNodeStatusJson);
-    } else [[unlikely]] {
-        if (mExitNodeStatus.value() != nullptr) {
-            mExitNodeStatus->deleteLater();
-            mExitNodeStatus = nullptr;
-        }
-    }
+    updateChild<PeerStatus>(json, QStringLiteral("Self"), mSelf, this);
+    updateChild<ExitNodeStatus>(json, QStringLiteral("ExitNodeStatus"), mExitNodeStatus, this);
 
     mHealth = json.take(QStringLiteral("Health")).toVariant().toStringList();
-    if (json.contains(QStringLiteral("CurrentTailnet"))) [[likely]] {
-        auto tailnetJson = json.take(QStringLiteral("CurrentTailnet")).toObject();
-        if (mCurrentTailnet.value() == nullptr) [[unlikely]] {
-            mCurrentTailnet = new TailnetStatus(this);
-        }
-        mCurrentTailnet->updateFromJson(tailnetJson);
-    } else [[unlikely]] {
-        if (mCurrentTailnet.value() != nullptr) {
-            mCurrentTailnet->deleteLater();
-            mCurrentTailnet = nullptr;
-        }
-    }
+    updateChild<TailnetStatus>(json, QStringLiteral("CurrentTailnet"), mCurrentTailnet, this);
 
-    if (!json.contains(QStringLiteral("Peer"))) [[unlikely]] {
-        mPeerModel->clear();
-        mPeers.clear();
-    } else [[likely]] {
-        auto peerJson = json.take(QStringLiteral("Peer")).toObject();
-        QSet peersToRemove(mPeers.keyBegin(), mPeers.keyEnd());
-        for (auto [_id, data] : peerJson.asKeyValueRange()) {
-            auto obj = data.toObject();
-            const auto peerId = obj.value(QStringLiteral("ID")).toString();
-            auto pos = mPeers.find(peerId);
-            const bool isNew = pos == mPeers.end();
-            if (isNew) [[unlikely]] {
-                pos = mPeers.insert(peerId, new PeerStatus(this));
-            }
-            pos.value()->updateFromJson(obj);
-            if (isNew) [[unlikely]] {
-                mPeerModel->addItem(pos.value());
-            } else {
-                mPeerModel->notifyItemChanged(pos.value());
-            }
-            peersToRemove.remove(peerId);
-        }
-        for (const auto &peerId : peersToRemove) {
-            auto pos = mPeers.find(peerId);
-            if (pos == mPeers.end()) [[unlikely]] {
-                // This should not happen
-                continue;
-            }
-            mPeerModel->removeItem(mPeerModel->indexOf(pos.value()));
-            pos.value()->deleteLater();
-            mPeers.erase(pos);
-        }
-    }
+    updatePeers(json, mPeers, mPeerModel, this);
 }
