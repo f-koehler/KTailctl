@@ -10,6 +10,15 @@
 // constructor completes with all fields at defaults. Tests then call
 // updateFromJson() directly with crafted JSON to exercise the parsing logic.
 
+extern "C" {
+// Provided by test_status_wrapper_stub.cpp
+void stub_set_status_json(const char *json);
+void stub_set_status_access_denied(bool denied);
+void stub_set_suggested_exit_node(const char *id);
+void stub_set_daemon_running(bool running);
+void stub_reset();
+}
+
 namespace
 {
 
@@ -280,6 +289,206 @@ private Q_SLOTS:
     // Tests below use realistic (anonymized) JSON that mirrors real-world
     // tailscale status output.  Mullvad node data is public and kept as-is.
     // -----------------------------------------------------------------------
+
+    static void exitNodeStatusCreatedReusedAndCleared()
+    {
+        Status status;
+        QJsonObject withExitNode{
+            {QStringLiteral("ExitNodeStatus"), QJsonObject{{QStringLiteral("ID"), QStringLiteral("n:exit1")}}},
+        };
+        QJsonObject withoutExitNode;
+
+        status.updateFromJson(withExitNode);
+        auto *first = status.exitNodeStatus();
+        QVERIFY(first != nullptr);
+        QCOMPARE(first->id(), QStringLiteral("n:exit1"));
+
+        // a second update with the same key keeps the existing object
+        QJsonObject changed{
+            {QStringLiteral("ExitNodeStatus"), QJsonObject{{QStringLiteral("ID"), QStringLiteral("n:exit2")}}},
+        };
+        status.updateFromJson(changed);
+        QCOMPARE(status.exitNodeStatus(), first);
+        QCOMPARE(status.exitNodeStatus()->id(), QStringLiteral("n:exit2"));
+
+        status.updateFromJson(withoutExitNode);
+        QCOMPARE(status.exitNodeStatus(), nullptr);
+    }
+
+    static void selfIsReusedAcrossUpdates()
+    {
+        Status status;
+        QJsonObject json1{{QStringLiteral("Self"), QJsonObject{{QStringLiteral("HostName"), QStringLiteral("old")}}}};
+        QJsonObject json2{{QStringLiteral("Self"), QJsonObject{{QStringLiteral("HostName"), QStringLiteral("new")}}}};
+
+        status.updateFromJson(json1);
+        auto *first = status.self();
+        QVERIFY(first != nullptr);
+
+        status.updateFromJson(json2);
+        QCOMPARE(status.self(), first);
+        QCOMPARE(status.self()->hostName(), QStringLiteral("new"));
+    }
+
+    static void currentTailnetCleared()
+    {
+        Status status;
+        QJsonObject withTailnet{
+            {QStringLiteral("CurrentTailnet"), QJsonObject{{QStringLiteral("Name"), QStringLiteral("example.ts.net")}}},
+        };
+        QJsonObject withoutTailnet;
+
+        status.updateFromJson(withTailnet);
+        QVERIFY(status.currentTailnet() != nullptr);
+
+        status.updateFromJson(withoutTailnet);
+        QCOMPARE(status.currentTailnet(), nullptr);
+    }
+
+    static void existingPeerIsUpdatedInPlace()
+    {
+        Status status;
+        auto makeJson = [](const QString &hostName) {
+            return QJsonObject{
+                {QStringLiteral("Peer"),
+                 QJsonObject{
+                     {QStringLiteral("nodekey:aaa"),
+                      QJsonObject{
+                          {QStringLiteral("ID"), QStringLiteral("n:aaa")},
+                          {QStringLiteral("HostName"), hostName},
+                      }},
+                 }},
+            };
+        };
+
+        auto json1 = makeJson(QStringLiteral("before"));
+        status.updateFromJson(json1);
+        auto *peer = status.peerWithId(QStringLiteral("n:aaa"));
+        QVERIFY(peer != nullptr);
+
+        QSignalSpy dataChanged(status.peerModel(), &QAbstractItemModel::dataChanged);
+        auto json2 = makeJson(QStringLiteral("after"));
+        status.updateFromJson(json2);
+
+        QCOMPARE(status.peerWithId(QStringLiteral("n:aaa")), peer);
+        QCOMPARE(peer->hostName(), QStringLiteral("after"));
+        QCOMPARE(status.peerModel()->rowCount({}), 1);
+        QVERIFY(dataChanged.count() >= 1);
+    }
+
+    static void peersClearedWhenPeerKeyMissing()
+    {
+        Status status;
+        QJsonObject withPeer{
+            {QStringLiteral("Peer"),
+             QJsonObject{
+                 {QStringLiteral("nodekey:aaa"), QJsonObject{{QStringLiteral("ID"), QStringLiteral("n:aaa")}}},
+             }},
+        };
+        QJsonObject withoutPeer;
+
+        status.updateFromJson(withPeer);
+        QCOMPARE(status.peerModel()->rowCount({}), 1);
+
+        status.updateFromJson(withoutPeer);
+        QCOMPARE(status.peerModel()->rowCount({}), 0);
+        QCOMPARE(status.peerWithId(QStringLiteral("n:aaa")), nullptr);
+    }
+
+    static void refreshParsesStatusAndSuggestedExitNode()
+    {
+        stub_reset();
+        Status status;
+        stub_set_status_json(R"({"Version":"1.2.3","BackendState":"Running"})");
+        stub_set_suggested_exit_node("n:suggested");
+
+        status.refresh();
+
+        QCOMPARE(status.version(), QStringLiteral("1.2.3"));
+        QCOMPARE(status.backendState(), Status::BackendState::Running);
+        QCOMPARE(status.suggestedExitNodeId(), QStringLiteral("n:suggested"));
+        QVERIFY(status.daemonRunning());
+
+        // an empty suggestion clears the previous one
+        stub_set_suggested_exit_node("");
+        status.refresh();
+        QCOMPARE(status.suggestedExitNodeId(), QString());
+        stub_reset();
+    }
+
+    static void refreshEmitsExitNodeStatusChangedOnlyOnChange()
+    {
+        stub_reset();
+        Status status;
+        QSignalSpy spy(&status, &Status::exitNodeStatusChanged);
+
+        stub_set_status_json(R"({"ExitNodeStatus":{"ID":"n:exit"}})");
+        status.refresh();
+        QCOMPARE(spy.count(), 1);
+
+        status.refresh();
+        QCOMPARE(spy.count(), 1);
+
+        stub_set_status_json("{}");
+        status.refresh();
+        QCOMPARE(spy.count(), 2);
+        stub_reset();
+    }
+
+    static void refreshIgnoresInvalidJson()
+    {
+        stub_reset();
+        Status status;
+        stub_set_status_json(R"({"Version":"1.2.3"})");
+        status.refresh();
+        QCOMPARE(status.version(), QStringLiteral("1.2.3"));
+
+        stub_set_status_json("this is not json");
+        stub_set_suggested_exit_node("n:suggested");
+        status.refresh();
+
+        QCOMPARE(status.version(), QStringLiteral("1.2.3"));
+        QCOMPARE(status.suggestedExitNodeId(), QString());
+        QVERIFY(status.daemonRunning());
+        stub_reset();
+    }
+
+    static void refreshIgnoresAccessDenied()
+    {
+        stub_reset();
+        Status status;
+        stub_set_status_json(R"({"Version":"1.2.3"})");
+        status.refresh();
+
+        stub_set_status_json(R"({"Version":"9.9.9"})");
+        stub_set_status_access_denied(true);
+        status.refresh();
+
+        QCOMPARE(status.version(), QStringLiteral("1.2.3"));
+        QVERIFY(status.daemonRunning());
+        stub_reset();
+    }
+
+    static void refreshReportsStoppedDaemonOnce()
+    {
+        stub_reset();
+        Status status;
+        QSignalSpy spy(&status, &Status::backendStateChanged);
+
+        stub_set_daemon_running(false);
+        status.refresh();
+        QVERIFY(!status.daemonRunning());
+        QCOMPARE(spy.count(), 1);
+
+        // already known to be stopped: no further signal
+        status.refresh();
+        QCOMPARE(spy.count(), 1);
+
+        stub_set_daemon_running(true);
+        status.refresh();
+        QVERIFY(status.daemonRunning());
+        stub_reset();
+    }
 
     static void parseRealisticStatus()
     {
