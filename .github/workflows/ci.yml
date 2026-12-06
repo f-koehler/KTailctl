@@ -10,11 +10,18 @@ name: CI
     branches:
       - main
 jobs:
+  ci_image:
+    name: CI image
+    uses: ./.github/workflows/ci-image.yml
+    permissions:
+      contents: read
+      packages: write
   git_hooks:
     name: Git hooks
+    needs: ci_image
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/f-koehler/ktailctl-ci:latest
+      image: ${{ needs.ci_image.outputs.image }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -84,9 +91,10 @@ jobs:
           build-dir org.fkoehler.KTailctl.yml
   lint:
     name: Lint (${{ matrix.linter }})
+    needs: ci_image
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/f-koehler/ktailctl-ci:latest
+      image: ${{ needs.ci_image.outputs.image }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -124,9 +132,10 @@ jobs:
         run: ${{ matrix.script }}
   native_build:
     name: Native Build (${{ matrix.compiler }})
+    needs: ci_image
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/f-koehler/ktailctl-ci:latest
+      image: ${{ needs.ci_image.outputs.image }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

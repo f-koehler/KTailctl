@@ -1,0 +1,19 @@
+---
+name: CI Image Refresh
+"on":
+  schedule:
+    # Weekly, so the image picks up upstream package/security updates even
+    # when nothing in this repo changes.
+    - cron: "17 3 * * 1"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  refresh:
+    name: CI image
+    uses: ./.github/workflows/ci-image.yml
+    with:
+      force: true
+    permissions:
+      contents: read
+      packages: write

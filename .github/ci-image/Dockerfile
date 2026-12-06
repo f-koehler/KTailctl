@@ -7,8 +7,11 @@
 # built from source. Baking this once removes that (repeated, slow) setup
 # from every CI job.
 #
-# Built and pushed to ghcr.io by .github/workflows/ci-image.yml, on a
-# schedule and whenever this file or the scripts it depends on change.
+# Built and pushed to ghcr.io by .github/workflows/ci-image.yml, which ci.yml
+# and codeql.yml call before their container jobs. The image tag is a hash of
+# this file and the scripts it uses (see the list in that workflow, keep it in
+# sync), so an image is only built when one of them changes. A weekly refresh
+# (ci-image-refresh.yml) rebuilds it to pick up upstream updates.
 
 # Pinned separately from the FROM line (rather than e.g. ubuntu:latest) so
 # Dependabot can bump it, and so it's a one-line change once KDE Neon
