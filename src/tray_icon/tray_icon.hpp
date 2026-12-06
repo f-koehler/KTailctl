@@ -11,6 +11,7 @@
 #include "./tray_menu_exit_nodes.hpp"
 #include "./tray_menu_peers.hpp"
 #include "./tray_menu_self.hpp"
+#include "./tray_menu_settings.hpp"
 #include "tailscale.hpp"
 
 class TrayIcon : public QSystemTrayIcon
@@ -23,6 +24,7 @@ class TrayIcon : public QSystemTrayIcon
     TrayMenuSelf *mMenuSelf;
     TrayMenuPeers *mMenuPeers;
     TrayMenuExitNodes *mMenuExitNodes;
+    TrayMenuSettings *mMenuSettings;
     QAction *mActionShow;
     QAction *mActionStart;
     QAction *mActionStop;
