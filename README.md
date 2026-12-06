@@ -88,7 +88,7 @@ This installs via `dnf`: Go, C++ linting tools (clang-tidy, clazy, ...), Qt 6 de
 Add the KDE Neon apt repository and install dependencies:
 
 ```shell
-sudo bash scripts/add-neon-apt-repo.sh
+bash scripts/ci/apt-add-kde-neon-repo.sh
 sudo bash scripts/neon-deps.sh
 ```
 
