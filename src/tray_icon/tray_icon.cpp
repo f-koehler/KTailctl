@@ -44,20 +44,20 @@ TrayIcon::TrayIcon(Tailscale *tailscale, QObject *parent)
     mContextMenu->addSeparator();
     mContextMenu->addAction(mActionQuit);
 
-    connect(mActionShow, &QAction::triggered, this, [this] -> void {
+    connect(mActionShow, &QAction::triggered, this, [this] {
         Q_EMIT showWindow();
     });
-    connect(mActionStart, &QAction::triggered, this, [this] -> void {
+    connect(mActionStart, &QAction::triggered, this, [this] {
         mTailscale->up();
     });
-    connect(mActionStop, &QAction::triggered, this, [this] -> void {
+    connect(mActionStop, &QAction::triggered, this, [this] {
         mTailscale->down();
     });
-    connect(mActionQuit, &QAction::triggered, this, [this] -> void {
+    connect(mActionQuit, &QAction::triggered, this, [this] {
         Q_EMIT quitRequested();
     });
 
-    connect(mContextMenu, &QMenu::aboutToShow, this, [this] -> void {
+    connect(mContextMenu, &QMenu::aboutToShow, this, [this] {
         if ((mTailscale->status()->backendState() == Status::BackendState::Starting)
             || (mTailscale->status()->backendState() == Status::BackendState::Running)) {
             mActionStart->setVisible(false);
@@ -87,18 +87,19 @@ namespace
 {
 auto backendStateToString(Status::BackendState state) -> QString
 {
+    using enum Status::BackendState;
     switch (state) {
-    case Status::BackendState::NoState:
+    case NoState:
         return QStringLiteral("No State");
-    case Status::BackendState::NeedsLogin:
+    case NeedsLogin:
         return QStringLiteral("Needs Login");
-    case Status::BackendState::NeedsMachineAuth:
+    case NeedsMachineAuth:
         return QStringLiteral("Needs Machine Auth");
-    case Status::BackendState::Stopped:
+    case Stopped:
         return QStringLiteral("Stopped");
-    case Status::BackendState::Starting:
+    case Starting:
         return QStringLiteral("Starting");
-    case Status::BackendState::Running:
+    case Running:
         return QStringLiteral("Running");
     }
     return QStringLiteral("Unknown");

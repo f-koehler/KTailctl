@@ -111,22 +111,23 @@ void Status::updateFromJson(QJsonObject &json) // NOLINT(readability-function-co
     mIsTun = json.take(QStringLiteral("TUN")).toBool();
     {
         const auto str = json.take(QStringLiteral("BackendState")).toString();
+        using enum BackendState;
         const auto old = mBackendState.value();
         if (str == QStringLiteral("NoState")) {
-            mBackendState = BackendState::NoState;
+            mBackendState = NoState;
         } else if (str == QStringLiteral("NeedsLogin")) {
-            mBackendState = BackendState::NeedsLogin;
+            mBackendState = NeedsLogin;
         } else if (str == QStringLiteral("NeedsMachineAuth")) {
-            mBackendState = BackendState::NeedsMachineAuth;
+            mBackendState = NeedsMachineAuth;
         } else if (str == QStringLiteral("Stopped")) {
-            mBackendState = BackendState::Stopped;
+            mBackendState = Stopped;
         } else if (str == QStringLiteral("Starting")) {
-            mBackendState = BackendState::Starting;
+            mBackendState = Starting;
         } else if (str == QStringLiteral("Running")) {
-            mBackendState = BackendState::Running;
+            mBackendState = Running;
         } else {
             qCCritical(Logging::Tailscale::Status) << "Unknown BackendState value:" << str;
-            mBackendState = BackendState::NoState;
+            mBackendState = NoState;
         }
         qCDebug(Logging::Tailscale::Status) << "BackendState:" << old << "->" << mBackendState.value();
         if (mBackendState.value() != old) {

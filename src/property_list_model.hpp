@@ -98,7 +98,7 @@ public:
         mItems.append(item);
 
         // Remove row automatically if item is destroyed externally
-        connect(item, &QObject::destroyed, this, [this, item] -> auto {
+        connect(item, &QObject::destroyed, this, [this, item] {
             if (const int idx = indexOf(item); idx >= 0) {
                 beginRemoveRows({}, idx, idx);
                 mItems.removeAt(idx);

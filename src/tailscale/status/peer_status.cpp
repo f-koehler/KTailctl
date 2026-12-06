@@ -54,7 +54,7 @@ void PeerStatus::updateFromJson(QJsonObject &json)
     mInMagicSock = json.take(QStringLiteral("InMagicSock")).toBool();
     mInEngine = json.take(QStringLiteral("InEngine")).toBool();
     mExpired = json.take(QStringLiteral("Expired")).toBool();
-    // mKeyExpiry = json.take(QStringLiteral("KeyExpiry")).toString()
+    // KeyExpiry is not parsed yet, mKeyExpiry keeps its default value
 
     if (json.contains(QStringLiteral("Location"))) {
         auto locationJson = json.take(QStringLiteral("Location")).toObject();

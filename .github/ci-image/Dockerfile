@@ -62,8 +62,7 @@ RUN ./scripts/ci/apt-add-kitware-repo.sh \
     && ./scripts/ci/build-cppcheck.sh \
     && ./scripts/ci/build-iwyu.sh \
     && rm -rf /tmp/cppcheck /tmp/iwyu /var/lib/apt/lists/* \
-    && cmake --version
-
-# actions/checkout leaves the workspace owned by a different uid than the
-# container runs as; git otherwise refuses to touch it ("dubious ownership").
-RUN git config --system --add safe.directory '*'
+    && cmake --version \
+    # actions/checkout leaves the workspace owned by a different uid than the
+    # container runs as; git otherwise refuses to touch it ("dubious ownership").
+    && git config --system --add safe.directory '*'

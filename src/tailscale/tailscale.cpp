@@ -28,7 +28,7 @@ static constexpr int tailscale_toggle_refresh_delay_ms = 200;
 void Tailscale::up() const noexcept
 {
     tailscale_up();
-    QTimer::singleShot(tailscale_toggle_refresh_delay_ms, this, [this] -> void {
+    QTimer::singleShot(tailscale_toggle_refresh_delay_ms, this, [this] {
         mStatus->refresh();
     });
 }
@@ -36,7 +36,7 @@ void Tailscale::up() const noexcept
 void Tailscale::down() const noexcept
 {
     tailscale_down();
-    QTimer::singleShot(tailscale_toggle_refresh_delay_ms, this, [this] -> void {
+    QTimer::singleShot(tailscale_toggle_refresh_delay_ms, this, [this] {
         mStatus->refresh();
     });
 }
