@@ -18,11 +18,18 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  ci_image:
+    name: CI image
+    uses: ./.github/workflows/ci-image.yml
+    permissions:
+      contents: read
+      packages: write
   analyze-compiled:
     name: Analyze (${{ matrix.language }})
+    needs: ci_image
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/f-koehler/ktailctl-ci:latest
+      image: ${{ needs.ci_image.outputs.image }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
