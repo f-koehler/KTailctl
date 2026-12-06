@@ -1,36 +1,42 @@
 ---
 version: 2
+# All dependency updates are consolidated into a single weekly PR so metadata
+# (assignee, project, milestone) only has to be set once and CI failures are
+# fixed in one place.
+multi-ecosystem-groups:
+  all:
+    schedule:
+      interval: "weekly"
+    assignees:
+      - "f-koehler"
+    labels:
+      - "dependencies"
 updates:
+  - package-ecosystem: "gomod"
+    directory: "src/tailscale/wrapper"
+    multi-ecosystem-group: "all"
+    patterns: ["*"]
+  - package-ecosystem: "gomod"
+    directory: "tools"
+    multi-ecosystem-group: "all"
+    patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
-    groups:
-      # All github/codeql-action steps must use the same version
-      codeql-action:
-        patterns:
-          - "github/codeql-action/*"
+    multi-ecosystem-group: "all"
+    patterns: ["*"]
   - package-ecosystem: "docker"
     directory: "/.github/ci-image"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: pre-commit
+    multi-ecosystem-group: "all"
+    patterns: ["*"]
+  - package-ecosystem: "pre-commit"
     directory: "/"
-    schedule:
-      interval: "weekly"
+    multi-ecosystem-group: "all"
+    patterns: ["*"]
   - package-ecosystem: "uv"
     directory: "/"
-    schedule:
-      interval: "weekly"
+    multi-ecosystem-group: "all"
+    patterns: ["*"]
   - package-ecosystem: "nix"
     directory: "/"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: gomod
-    directory: "src/tailscale/wrapper"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: gomod
-    directory: "tools"
-    schedule:
-      interval: "weekly"
+    multi-ecosystem-group: "all"
+    patterns: ["*"]
