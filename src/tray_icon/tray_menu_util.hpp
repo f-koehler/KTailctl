@@ -28,7 +28,7 @@ auto makeRebuildTimer(QMenu *menu, Fn rebuild) -> QTimer *
 /// Schedules `timer` whenever the contents of `model` change.
 inline void rebuildOnModelChange(const QAbstractItemModel *model, QTimer *timer)
 {
-    const auto schedule = [timer] -> void {
+    const auto schedule = [timer] {
         timer->start();
     };
     QObject::connect(model, &QAbstractItemModel::modelReset, timer, schedule);

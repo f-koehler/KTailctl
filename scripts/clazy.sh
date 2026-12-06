@@ -4,7 +4,7 @@ set -euf -o pipefail
 BUILD_DIR="build"
 CHECKS="level1"
 
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
 	case "$1" in
 	-p)
 		BUILD_DIR="$2"
@@ -25,7 +25,7 @@ SOURCE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 mapfile -t SOURCE_FILES < <(find "${SOURCE_DIR}/src" -name "*.cpp" -type f | sort)
 
-if [ "${#SOURCE_FILES[@]}" -eq 0 ]; then
+if [[ "${#SOURCE_FILES[@]}" -eq 0 ]]; then
 	echo "Error: no source files found in ${SOURCE_DIR}/src/" >&2
 	exit 1
 fi

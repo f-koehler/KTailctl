@@ -42,7 +42,7 @@ auto StringFilter::valueMatches(const QVariant &value) const -> bool
     // Nested object roles (e.g. a peer's location) carry their searchable text
     // in string sub-properties, so match against those rather than the object
     // itself. This lets a search hit e.g. a Mullvad node's city/country name.
-    if (auto *object = value.value<QObject *>(); object != nullptr) {
+    if (const auto *object = value.value<QObject *>(); object != nullptr) {
         const QMetaObject *meta = object->metaObject();
         for (int i = 0; i < meta->propertyCount(); ++i) {
             const QVariant property = meta->property(i).read(object);

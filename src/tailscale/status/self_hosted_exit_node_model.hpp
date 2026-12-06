@@ -52,7 +52,7 @@ public:
             mRoleIndicesFound = false;
         }
 
-        sort(0, Qt::AscendingOrder);
+        QSortFilterProxyModel::sort(0, Qt::AscendingOrder);
     }
 
 protected:

@@ -42,13 +42,14 @@ private Q_SLOTS:
 
     static void parseAllBackendStates()
     {
+        using enum Status::BackendState;
         const QList<QPair<QString, Status::BackendState>> cases = {
-            {QStringLiteral("NoState"), Status::BackendState::NoState},
-            {QStringLiteral("NeedsLogin"), Status::BackendState::NeedsLogin},
-            {QStringLiteral("NeedsMachineAuth"), Status::BackendState::NeedsMachineAuth},
-            {QStringLiteral("Stopped"), Status::BackendState::Stopped},
-            {QStringLiteral("Starting"), Status::BackendState::Starting},
-            {QStringLiteral("Running"), Status::BackendState::Running},
+            {QStringLiteral("NoState"), NoState},
+            {QStringLiteral("NeedsLogin"), NeedsLogin},
+            {QStringLiteral("NeedsMachineAuth"), NeedsMachineAuth},
+            {QStringLiteral("Stopped"), Stopped},
+            {QStringLiteral("Starting"), Starting},
+            {QStringLiteral("Running"), Running},
         };
 
         Status status;
@@ -285,14 +286,14 @@ private Q_SLOTS:
         // Full top-level fields + Self + CurrentTailnet, no peers.
         // Mirrors the structure of a real "tailscale status --json" snapshot
         // with all personal details anonymized.
-        static const QString version = QStringLiteral("1.96.4-t8cf541dfd-g62bc84ce7");
-        static const QString selfId = QStringLiteral("nAAAAAAAAAAAAAAAA");
-        static const QString hostName = QStringLiteral("laptop");
-        static const QString dnsName = QStringLiteral("laptop.example-tailnet.ts.net.");
-        static const QString operatingSystem = QStringLiteral("linux");
-        static const QString relay = QStringLiteral("sin");
-        static const QString tailnetName = QStringLiteral("example-user.github");
-        static const QString magicDnsSuffix = QStringLiteral("example-tailnet.ts.net");
+        static const auto version = QStringLiteral("1.96.4-t8cf541dfd-g62bc84ce7");
+        static const auto selfId = QStringLiteral("nAAAAAAAAAAAAAAAA");
+        static const auto hostName = QStringLiteral("laptop");
+        static const auto dnsName = QStringLiteral("laptop.example-tailnet.ts.net.");
+        static const auto operatingSystem = QStringLiteral("linux");
+        static const auto relay = QStringLiteral("sin");
+        static const auto tailnetName = QStringLiteral("example-user.github");
+        static const auto magicDnsSuffix = QStringLiteral("example-tailnet.ts.net");
         static constexpr qint64 userId = 12345678901234567UL;
 
         Status status;
@@ -376,12 +377,12 @@ private Q_SLOTS:
     {
         // A regular user-device peer: no Tags, no Location, not an exit-node option.
         // Field names match what peer_status.cpp actually reads (camelCase variants).
-        static const QString peerId = QStringLiteral("nBBBBBBBBBBBBBBBB");
-        static const QString publicKey = QStringLiteral("nodekey:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
-        static const QString hostName = QStringLiteral("workstation");
-        static const QString dnsName = QStringLiteral("workstation.example-tailnet.ts.net.");
-        static const QString operatingSystem = QStringLiteral("linux");
-        static const QString relay = QStringLiteral("sin");
+        static const auto peerId = QStringLiteral("nBBBBBBBBBBBBBBBB");
+        static const auto publicKey = QStringLiteral("nodekey:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        static const auto hostName = QStringLiteral("workstation");
+        static const auto dnsName = QStringLiteral("workstation.example-tailnet.ts.net.");
+        static const auto operatingSystem = QStringLiteral("linux");
+        static const auto relay = QStringLiteral("sin");
         static constexpr qint64 userId = 1234567891234567UL;
 
         Status status;
@@ -448,14 +449,14 @@ private Q_SLOTS:
     {
         // A real Mullvad exit node (public infrastructure, kept as-is):
         // se-got-wg-101 in Gothenburg, Sweden.
-        static const QString peerId = QStringLiteral("nGrHAyXRy211CNTRL");
-        static const QString publicKey = QStringLiteral("nodekey:07c51501e364016e0d8861ddd65a65f77dc3ae1e32ee932aa572691f44ab1a34");
-        static const QString hostName = QStringLiteral("se-got-wg-101");
-        static const QString dnsName = QStringLiteral("se-got-wg-101.mullvad.ts.net.");
-        static const QString country = QStringLiteral("Sweden");
-        static const QString countryCode = QStringLiteral("SE");
-        static const QString city = QStringLiteral("Gothenburg");
-        static const QString cityCode = QStringLiteral("GOT");
+        static const auto peerId = QStringLiteral("nGrHAyXRy211CNTRL");
+        static const auto publicKey = QStringLiteral("nodekey:07c51501e364016e0d8861ddd65a65f77dc3ae1e32ee932aa572691f44ab1a34");
+        static const auto hostName = QStringLiteral("se-got-wg-101");
+        static const auto dnsName = QStringLiteral("se-got-wg-101.mullvad.ts.net.");
+        static const auto country = QStringLiteral("Sweden");
+        static const auto countryCode = QStringLiteral("SE");
+        static const auto city = QStringLiteral("Gothenburg");
+        static const auto cityCode = QStringLiteral("GOT");
         static constexpr double latitude = 57.70887;
         static constexpr double longitude = 11.97456;
         static constexpr int priority = 100;
@@ -542,11 +543,11 @@ private Q_SLOTS:
         // A realistic status with one regular user-device peer and one Mullvad
         // exit-node peer, combined in a single update.  Verifies that each type
         // is recognised and classified correctly by the parser.
-        static const QString regularId = QStringLiteral("nBBBBBBBBBBBBBBBB");
-        static const QString regularHostName = QStringLiteral("workstation");
-        static const QString mullvadId = QStringLiteral("nGrHAyXRy211CNTRL");
-        static const QString mullvadHostName = QStringLiteral("se-got-wg-101");
-        static const QString mullvadCountryCode = QStringLiteral("SE");
+        static const auto regularId = QStringLiteral("nBBBBBBBBBBBBBBBB");
+        static const auto regularHostName = QStringLiteral("workstation");
+        static const auto mullvadId = QStringLiteral("nGrHAyXRy211CNTRL");
+        static const auto mullvadHostName = QStringLiteral("se-got-wg-101");
+        static const auto mullvadCountryCode = QStringLiteral("SE");
         static constexpr double latitude = 57.70887;
         static constexpr double longitude = 11.97456;
         static constexpr int priority = 100;

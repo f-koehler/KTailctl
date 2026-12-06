@@ -5,7 +5,7 @@ BUILD_DIR="build"
 DRY_RUN=true
 VERBOSE=false
 
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
 	case "$1" in
 	-p)
 		BUILD_DIR="$2"
@@ -39,7 +39,7 @@ _find_tool() {
 		/usr/share/doc/iwyu \
 		/usr/lib/include-what-you-use \
 		/usr/lib/iwyu; do
-		if [ -f "${dir}/${name}" ]; then
+		if [[ -f "${dir}/${name}" ]]; then
 			echo "${dir}/${name}"
 			return
 		fi
@@ -51,7 +51,7 @@ _find_tool() {
 # Build a command array: use python3 prefix when the script lacks execute permission.
 _tool_cmd() {
 	local path="$1"
-	if [ -x "${path}" ]; then
+	if [[ -x "${path}" ]]; then
 		echo "${path}"
 	else
 		echo "python3 ${path}"
@@ -69,25 +69,25 @@ for path in \
 	/usr/share/include-what-you-use/qt5_11.imp \
 	/usr/share/iwyu/qt5_11.imp \
 	/usr/local/share/include-what-you-use/qt5_11.imp; do
-	if [ -f "${path}" ]; then
+	if [[ -f "${path}" ]]; then
 		QT_IMP="${path}"
 		break
 	fi
 done
 
-if [ -z "${QT_IMP}" ]; then
+if [[ -z "${QT_IMP}" ]]; then
 	echo "Warning: Qt IWYU mapping file not found, running without Qt mappings" >&2
 fi
 
 mapfile -t SOURCE_FILES < <(find "${SOURCE_DIR}/src" -name "*.cpp" -type f | sort)
 
-if [ "${#SOURCE_FILES[@]}" -eq 0 ]; then
+if [[ "${#SOURCE_FILES[@]}" -eq 0 ]]; then
 	echo "Error: no source files found in ${SOURCE_DIR}/src/" >&2
 	exit 1
 fi
 
 IWYU_ARGS=(-Xiwyu --no_fwd_decls -Xiwyu --mapping_file="${SCRIPT_DIR}/qt6.imp")
-if [ -n "${QT_IMP}" ]; then
+if [[ -n "${QT_IMP}" ]]; then
 	IWYU_ARGS+=(-Xiwyu --mapping_file="${QT_IMP}")
 fi
 

@@ -51,7 +51,7 @@ TrayMenuPeers::TrayMenuPeers(Tailscale *tailscale, QWidget *parent)
         mRoleIndicesFound = false;
     }
     // Populate eagerly and rebuild only when the data changes (see TrayMenuUtil::makeRebuildTimer)
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] -> void {
+    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
     TrayMenuUtil::rebuildOnModelChange(mTailscale->status()->peerModel(), timer);
@@ -113,11 +113,11 @@ void TrayMenuPeers::rebuildMenu()
 
         // Populate the submenu completely *before* it is exported, so hosts see children and a stable structure
         const QString dnsName = entry.dnsName;
-        subMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), dnsName, this, [dnsName] -> void {
+        subMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), dnsName, this, [dnsName] {
             Util::setClipboardText(dnsName);
         });
         for (const auto &address : std::as_const(entry.addresses)) {
-            subMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), address, this, [address] -> void {
+            subMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), address, this, [address] {
                 Util::setClipboardText(address);
             });
         }

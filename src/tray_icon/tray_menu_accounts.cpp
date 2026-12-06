@@ -25,14 +25,14 @@ TrayMenuAccounts::TrayMenuAccounts(Tailscale *tailscale, QWidget *parent)
         qCCritical(Logging::TrayIcon) << "Failed to find role index for name";
         mRoleIndicesFound = false;
     }
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] -> void {
+    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
     TrayMenuUtil::rebuildOnModelChange(mTailscale->loginProfileModel(), timer);
-    connect(mTailscale, &Tailscale::currentLoginProfileIdChanged, timer, [timer] -> void {
+    connect(mTailscale, &Tailscale::currentLoginProfileIdChanged, timer, [timer] {
         timer->start();
     });
-    connect(this, &TrayMenuAccounts::avatarLoaded, timer, [timer] -> void {
+    connect(this, &TrayMenuAccounts::avatarLoaded, timer, [timer] {
         timer->start();
     });
     rebuildMenu();

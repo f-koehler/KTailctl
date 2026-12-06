@@ -32,7 +32,7 @@ TrayMenuExitNodesSelfHosted::TrayMenuExitNodesSelfHosted(Tailscale *tailscale, Q
         qCCritical(Logging::TrayIcon) << "Failed to find role index for id";
         mRoleIndicesFound = false;
     }
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] -> void {
+    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
     TrayMenuUtil::rebuildOnModelChange(mTailscale->status()->selfHostedExitNodeModel(), timer);
@@ -68,7 +68,7 @@ void TrayMenuExitNodesSelfHosted::rebuildMenu()
         return;
     }
     for (const auto &[exitNodeId, hostName] : std::as_const(nodes)) {
-        addAction(hostName, this, [this, exitNodeId] -> void {
+        addAction(hostName, this, [this, exitNodeId] {
             mTailscale->preferences()->setExitNodeID(exitNodeId);
         });
     }

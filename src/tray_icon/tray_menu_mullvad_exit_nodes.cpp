@@ -41,7 +41,7 @@ TrayMenuExitNodesMullvad::TrayMenuExitNodesMullvad(Tailscale *tailscale, QWidget
         qCCritical(Logging::TrayIcon) << "Failed to find role index for id";
         mRoleIndicesFound = false;
     }
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] -> void {
+    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
     TrayMenuUtil::rebuildOnModelChange(mTailscale->status()->mullvadExitNodeModel(), timer);
@@ -105,7 +105,7 @@ void TrayMenuExitNodesMullvad::rebuildMenu()
             menuIt = mPerCountryMenus.insert(node.countryCode, newMenu);
         }
         const QString exitNodeId = node.id;
-        menuIt.value()->addAction(icon, node.hostName, this, [this, exitNodeId] -> void {
+        menuIt.value()->addAction(icon, node.hostName, this, [this, exitNodeId] {
             mTailscale->preferences()->setExitNodeID(exitNodeId);
         });
     }

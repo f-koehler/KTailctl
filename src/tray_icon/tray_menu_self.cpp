@@ -13,16 +13,16 @@
 TrayMenuSelf::TrayMenuSelf(Tailscale *tailscale, QWidget *parent)
     : QMenu(QStringLiteral("Self"), parent)
     , mTailscale(tailscale)
-    , mRebuildTimer(TrayMenuUtil::makeRebuildTimer(this, [this] -> void {
+    , mRebuildTimer(TrayMenuUtil::makeRebuildTimer(this, [this] {
         rebuildMenu();
     }))
 {
     setIcon(QIcon::fromTheme(QStringLiteral("computer")));
 
-    const auto schedule = [this] -> void {
+    const auto schedule = [this] {
         mRebuildTimer->start();
     };
-    connect(mTailscale->status(), &Status::selfChanged, this, [this, schedule] -> void {
+    connect(mTailscale->status(), &Status::selfChanged, this, [this, schedule] {
         watchSelf();
         schedule();
     });
@@ -42,7 +42,7 @@ void TrayMenuSelf::watchSelf()
     }
     mWatchedSelf = self;
     if (self != nullptr) {
-        const auto schedule = [this] -> void {
+        const auto schedule = [this] {
             mRebuildTimer->start();
         };
         connect(self, &PeerStatus::dnsNameChanged, this, schedule);
@@ -73,7 +73,7 @@ void TrayMenuSelf::rebuildMenu()
         return;
     }
     for (const QString &entry : std::as_const(entries)) {
-        addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), entry, this, [entry] -> void {
+        addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), entry, this, [entry] {
             Util::setClipboardText(entry);
         });
     }

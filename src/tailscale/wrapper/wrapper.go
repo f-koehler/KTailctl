@@ -152,4 +152,5 @@ func tailscale_daemon_running() bool {
 }
 
 func main() {
+	// Intentionally empty: required by -buildmode=c-shared, the exported functions are the API.
 }
