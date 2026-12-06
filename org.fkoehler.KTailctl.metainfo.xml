@@ -50,6 +50,32 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.23.0" date="2026-12-06" urgency="medium">
+      <description>
+        <p>A feature release adding peer pinging and quick access to Tailscale settings from the
+          tray menu, plus internal dependency and tooling updates.</p>
+        <p>New features:</p>
+        <ul>
+          <li>Ping peers from the peer details page, showing latency, connection path and a live
+            latency graph</li>
+          <li>Add a tray submenu for quickly toggling SSH, Shields up, Accept DNS, Accept routes and
+            Allow LAN access</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>Toggle Tailscale on middle-click on the tray icon again</li>
+        </ul>
+      </description>
+      <url>https://github.com/f-koehler/KTailctl/releases/tag/v0.23.0</url>
+      <artifacts>
+        <artifact type="source">
+          <location>https://github.com/f-koehler/KTailctl/archive/refs/tags/v0.23.0.tar.gz</location>
+        </artifact>
+        <artifact type="source">
+          <location>https://github.com/f-koehler/KTailctl/releases/download/v0.23.0/ktailctl-wrapper-vendor-v0.23.0.tar.gz</location>
+        </artifact>
+      </artifacts>
+    </release>
     <release version="0.22.4" date="2026-11-09" urgency="medium">
       <description>
         <p>A patch release improving tray menu compatibility and stability, plus internal
