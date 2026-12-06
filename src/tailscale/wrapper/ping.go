@@ -29,7 +29,7 @@ type pingResult struct {
 func pingResultJSON(result pingResult) *C.char {
 	j, err := json.Marshal(result)
 	if err != nil {
-		log_critical(fmt.Sprintf("failed to serialize ping result: %v", err))
+		logCritical(fmt.Sprintf("failed to serialize ping result: %v", err))
 		return nil
 	}
 	return C.CString(string(j))
@@ -39,10 +39,10 @@ func pingErrorJSON(msg string) *C.char {
 	return pingResultJSON(pingResult{Error: msg})
 }
 
-// tailscale_ping performs a single Tailscale ping to the given address and returns the outcome as JSON. The continuous ping loop and any scheduling/pausing is driven from the C++ side, which calls this once per sample. The call blocks for at most timeoutSeconds.
+// tailscalePing performs a single Tailscale ping to the given address and returns the outcome as JSON. The continuous ping loop and any scheduling/pausing is driven from the C++ side, which calls this once per sample. The call blocks for at most timeoutSeconds.
 //
-//export tailscale_ping
-func tailscale_ping(address *string, timeoutSeconds float64) *C.char {
+//export tailscalePing
+func tailscalePing(address *string, timeoutSeconds float64) *C.char {
 	if address == nil || *address == "" {
 		return pingErrorJSON("no address given")
 	}

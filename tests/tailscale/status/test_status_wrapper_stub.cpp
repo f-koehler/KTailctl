@@ -63,17 +63,17 @@ void stub_reset()
     state() = StubState{};
 }
 
-char *tailscale_status()
+char *tailscaleStatus()
 {
     return state().statusAccessDenied ? nullptr : mallocString(state().statusJson);
 }
 
-char *tailscale_suggest_exit_node()
+char *tailscaleSuggestExitNode()
 {
     return mallocString(state().suggestedExitNode);
 }
 
-bool tailscale_daemon_running()
+bool tailscaleDaemonRunning()
 {
     return state().daemonRunning;
 }

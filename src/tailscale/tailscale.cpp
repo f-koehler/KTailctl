@@ -27,7 +27,7 @@ static constexpr int tailscale_toggle_refresh_delay_ms = 200;
 
 void Tailscale::up() const noexcept
 {
-    tailscale_up();
+    tailscaleUp();
     QTimer::singleShot(tailscale_toggle_refresh_delay_ms, this, [this] {
         mStatus->refresh();
     });
@@ -35,7 +35,7 @@ void Tailscale::up() const noexcept
 
 void Tailscale::down() const noexcept
 {
-    tailscale_down();
+    tailscaleDown();
     QTimer::singleShot(tailscale_toggle_refresh_delay_ms, this, [this] {
         mStatus->refresh();
     });
@@ -74,7 +74,7 @@ void Tailscale::switchAccount(const QString &profileId) noexcept
     GoString goString;
     goString.p = profileIdUtf8.constData();
     goString.n = static_cast<GoInt>(profileIdUtf8.size());
-    if (tailscale_switch_account(&goString) == 0U) {
+    if (tailscaleSwitchAccount(&goString) == 0U) {
         qCCritical(Logging::TailscaleMain) << "Failed to switch account to" << profileId;
         return;
     }
@@ -86,7 +86,7 @@ void Tailscale::refreshLoginProfiles()
 {
     const QMutexLocker lock(&mMutexLoginProfiles);
 
-    const std::unique_ptr<char, decltype(&free)> json_str(tailscale_accounts(), &free);
+    const std::unique_ptr<char, decltype(&free)> json_str(tailscaleAccounts(), &free);
     if (!json_str) {
         qCWarning(Logging::TailscaleMain) << "Failed to get login profiles (access denied)";
         return;

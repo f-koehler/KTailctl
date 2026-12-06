@@ -125,7 +125,7 @@ void updatePeers(QJsonObject &json, QMap<QString, PeerStatus *> &peers, PeerMode
 // Fetches and parses the status JSON from the Go wrapper, logs and returns nothing on failure.
 auto readStatusJson() -> std::optional<QJsonObject>
 {
-    const std::unique_ptr<char, decltype(&free)> json_str(tailscale_status(), &free);
+    const std::unique_ptr<char, decltype(&free)> json_str(tailscaleStatus(), &free);
     if (!json_str) {
         qCWarning(Logging::Tailscale::Status) << "Failed to get tailscale status (access denied)";
         return std::nullopt;
@@ -143,7 +143,7 @@ auto readStatusJson() -> std::optional<QJsonObject>
 
 auto readSuggestedExitNodeId() -> QString
 {
-    const std::unique_ptr<char, decltype(&free)> suggested(tailscale_suggest_exit_node(), &free);
+    const std::unique_ptr<char, decltype(&free)> suggested(tailscaleSuggestExitNode(), &free);
     if (suggested && *suggested != '\0') {
         return QString::fromUtf8(suggested.get());
     }
@@ -182,7 +182,7 @@ void Status::refresh()
     {
         const QMutexLocker lock(&mMutex);
 
-        if (tailscale_daemon_running() == 0) {
+        if (tailscaleDaemonRunning() == 0) {
             emitBackendStateChanged = mDaemonRunning; // daemon just stopped
             mDaemonRunning = false;
             qCWarning(Logging::Tailscale::Status) << "Failed to get tailscale status (daemon not running)";

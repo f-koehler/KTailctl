@@ -30,7 +30,7 @@ auto performPing(const QString &address, double timeoutSeconds) -> PingSample
     goAddr.p = addrUtf8.constData();
     goAddr.n = static_cast<GoInt>(addrUtf8.size());
 
-    const std::unique_ptr<char, decltype(&free)> json_str(tailscale_ping(&goAddr, timeoutSeconds), &free);
+    const std::unique_ptr<char, decltype(&free)> json_str(tailscalePing(&goAddr, timeoutSeconds), &free);
     if (!json_str) {
         sample.error = QStringLiteral("ping failed");
         return sample;
