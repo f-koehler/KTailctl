@@ -5,15 +5,20 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
+#include <QJsonValue>
+#include <QMetaObject>
+#include <QMetaType>
 #include <QPointer>
 #include <QStringLiteral>
 #include <QTimer>
-#include <ThreadWeaver/ThreadWeaver>
 #include <algorithm>
 #include <cstdlib>
 #include <libktailctl_wrapper.h>
 #include <memory>
 #include <numeric>
+#include <threadweaver/lambda.h>
+#include <threadweaver/queue.h>
+#include <threadweaver/queueing.h>
 #include <utility>
 
 #include "tailscale/go_buffer.hpp"
@@ -119,9 +124,9 @@ void Pinger::pingNow()
 
     // Run the blocking ping on a ThreadWeaver worker, then hop back to the main
     // thread (guarded by a QPointer) to deliver the result safely.
-    ThreadWeaver::Queue::instance()->enqueue(ThreadWeaver::make_job([target, timeout, self]() {
+    ThreadWeaver::Queue::instance()->enqueue(ThreadWeaver::make_job([target, timeout, self]() -> void {
         const PingSample sample = performPing(target, timeout);
-        QMetaObject::invokeMethod(qApp, [self, sample]() {
+        QMetaObject::invokeMethod(qApp, [self, sample]() -> void {
             if (self) {
                 self->onSampleReady(sample);
             }
@@ -143,7 +148,7 @@ void Pinger::onSampleReady(const PingSample &sample)
         mHistoryTimes.removeFirst();
     }
 
-    mMaxLatencyMs = std::accumulate(mHistory.cbegin(), mHistory.cend(), 0.0, [](double maxLatency, const QVariant &value) {
+    mMaxLatencyMs = std::accumulate(mHistory.cbegin(), mHistory.cend(), 0.0, [](double maxLatency, const QVariant &value) -> double {
         return std::max(maxLatency, value.toDouble());
     });
     Q_EMIT historyChanged();

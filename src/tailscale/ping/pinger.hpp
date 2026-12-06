@@ -2,13 +2,14 @@
 #define KTAILCTL_PINGER_HPP
 
 #include <QDateTime>
+#include <QList>
 #include <QObject>
 #include <QString>
+#include <QTimer>
+#include <QVariant>
 #include <QVariantList>
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <qtmetamacros.h>
-
-class QTimer;
 
 // A single Tailscale-layer ping outcome. Produced on a worker thread by
 // performPing() and delivered back to the owning Pinger on the main thread.
