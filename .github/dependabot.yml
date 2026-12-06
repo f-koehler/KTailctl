@@ -1,36 +1,53 @@
 ---
 version: 2
+# Updates are consolidated into a few PRs so metadata (assignee, project,
+# milestone) only has to be set once and CI failures are fixed in one place.
+#
+# - go:    everything that tends to need manual intervention (tailscale.com
+#          wrapper, Go tooling such as golangci-lint)
+# - tools: CI/dev tooling that normally merges without changes
+multi-ecosystem-groups:
+  go:
+    schedule:
+      interval: "weekly"
+    assignees:
+      - "f-koehler"
+    labels:
+      - "dependencies"
+      - "go"
+  tools:
+    schedule:
+      interval: "weekly"
+    assignees:
+      - "f-koehler"
+    labels:
+      - "dependencies"
 updates:
+  - package-ecosystem: "gomod"
+    directory: "src/tailscale/wrapper"
+    multi-ecosystem-group: "go"
+    patterns: ["*"]
+  - package-ecosystem: "gomod"
+    directory: "tools"
+    multi-ecosystem-group: "go"
+    patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
-    groups:
-      # All github/codeql-action steps must use the same version
-      codeql-action:
-        patterns:
-          - "github/codeql-action/*"
+    multi-ecosystem-group: "tools"
+    patterns: ["*"]
   - package-ecosystem: "docker"
     directory: "/.github/ci-image"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: pre-commit
+    multi-ecosystem-group: "tools"
+    patterns: ["*"]
+  - package-ecosystem: "pre-commit"
     directory: "/"
-    schedule:
-      interval: "weekly"
+    multi-ecosystem-group: "tools"
+    patterns: ["*"]
   - package-ecosystem: "uv"
     directory: "/"
-    schedule:
-      interval: "weekly"
+    multi-ecosystem-group: "tools"
+    patterns: ["*"]
   - package-ecosystem: "nix"
     directory: "/"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: gomod
-    directory: "src/tailscale/wrapper"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: gomod
-    directory: "tools"
-    schedule:
-      interval: "weekly"
+    multi-ecosystem-group: "tools"
+    patterns: ["*"]
