@@ -148,7 +148,7 @@ void Pinger::onSampleReady(const PingSample &sample)
         mHistoryTimes.removeFirst();
     }
 
-    mMaxLatencyMs = std::accumulate(mHistory.cbegin(), mHistory.cend(), 0.0, [](double maxLatency, const QVariant &value) -> double {
+    mMaxLatencyMs = std::accumulate(mHistory.cbegin(), mHistory.cend(), 0.0, [](double maxLatency, const QVariant &value) {
         return std::max(maxLatency, value.toDouble());
     });
     Q_EMIT historyChanged();
