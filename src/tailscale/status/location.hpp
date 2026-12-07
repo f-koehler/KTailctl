@@ -13,13 +13,13 @@ class Location : public QObject
     Q_OBJECT
     QML_ELEMENT
 
-    Q_PROPERTY(QString country READ country BINDABLE bindableCountry NOTIFY countryChanged)
-    Q_PROPERTY(QString countryCode READ countryCode BINDABLE bindableCountryCode NOTIFY countryCodeChanged)
-    Q_PROPERTY(QString city READ city BINDABLE bindableCity NOTIFY cityChanged)
-    Q_PROPERTY(QString cityCode READ cityCode BINDABLE bindableCityCode NOTIFY cityCodeChanged)
-    Q_PROPERTY(double latitude READ latitude BINDABLE bindableLatitude NOTIFY latitudeChanged)
-    Q_PROPERTY(double longitude READ longitude BINDABLE bindableLongitude NOTIFY longitudeChanged)
-    Q_PROPERTY(int priority READ priority BINDABLE bindablePriority NOTIFY priorityChanged)
+    Q_PROPERTY(QString country READ country BINDABLE bindableCountry NOTIFY countryChanged FINAL)
+    Q_PROPERTY(QString countryCode READ countryCode BINDABLE bindableCountryCode NOTIFY countryCodeChanged FINAL)
+    Q_PROPERTY(QString city READ city BINDABLE bindableCity NOTIFY cityChanged FINAL)
+    Q_PROPERTY(QString cityCode READ cityCode BINDABLE bindableCityCode NOTIFY cityCodeChanged FINAL)
+    Q_PROPERTY(double latitude READ latitude BINDABLE bindableLatitude NOTIFY latitudeChanged FINAL)
+    Q_PROPERTY(double longitude READ longitude BINDABLE bindableLongitude NOTIFY longitudeChanged FINAL)
+    Q_PROPERTY(int priority READ priority BINDABLE bindablePriority NOTIFY priorityChanged FINAL)
 
 public:
     explicit Location(QObject *parent = nullptr)

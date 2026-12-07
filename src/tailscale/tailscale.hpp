@@ -49,10 +49,10 @@ public:
         s_instance = instance;
     }
 
-    Q_PROPERTY(Status *status READ status CONSTANT)
-    Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
-    Q_PROPERTY(LoginProfileModel *loginProfiles READ loginProfileModel CONSTANT)
-    Q_PROPERTY(QString currentLoginProfileId READ currentLoginProfileId BINDABLE bindableCurrentLoginProfileId NOTIFY currentLoginProfileIdChanged)
+    Q_PROPERTY(Status *status READ status CONSTANT FINAL)
+    Q_PROPERTY(Preferences *preferences READ preferences CONSTANT FINAL)
+    Q_PROPERTY(LoginProfileModel *loginProfiles READ loginProfileModel CONSTANT FINAL)
+    Q_PROPERTY(QString currentLoginProfileId READ currentLoginProfileId BINDABLE bindableCurrentLoginProfileId NOTIFY currentLoginProfileIdChanged FINAL)
 
 Q_SIGNALS:
     void currentLoginProfileIdChanged();

@@ -15,9 +15,9 @@ class ExitNodeStatus : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    Q_PROPERTY(QString id READ id BINDABLE bindableId NOTIFY idChanged)
-    Q_PROPERTY(bool isOnline READ isOnline BINDABLE bindableIsOnline NOTIFY isOnlineChanged)
-    Q_PROPERTY(QStringList tailscaleIps READ tailscaleIps BINDABLE bindableTailscaleIps NOTIFY tailscaleIpsChanged)
+    Q_PROPERTY(QString id READ id BINDABLE bindableId NOTIFY idChanged FINAL)
+    Q_PROPERTY(bool isOnline READ isOnline BINDABLE bindableIsOnline NOTIFY isOnlineChanged FINAL)
+    Q_PROPERTY(QStringList tailscaleIps READ tailscaleIps BINDABLE bindableTailscaleIps NOTIFY tailscaleIpsChanged FINAL)
 
 public:
     explicit ExitNodeStatus(QObject *parent = nullptr)

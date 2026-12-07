@@ -2,7 +2,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick
 import org.kde.kirigami as Kirigami
-import "qrc:/ui/components"
 import org.fkoehler.KTailctl as KTailctl
 import org.kde.kirigamiaddons.formcard as FormCard
 
@@ -18,14 +17,14 @@ FormCard.FormCardPage {
     Component {
         id: pageLoginProfileInfo
 
-        LoginProfileInfo {}
+        KTailctl.LoginProfileInfo {}
     }
 
-    DaemonError {}
+    KTailctl.DaemonError {}
 
-    OperatorWarning {}
+    KTailctl.OperatorWarning {}
 
-    AuthError {}
+    KTailctl.AuthError {}
 
     FormCard.FormCard {
         Repeater {

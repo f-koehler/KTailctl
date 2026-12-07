@@ -12,9 +12,9 @@ class TailnetStatus : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    Q_PROPERTY(QString name READ name BINDABLE bindableName NOTIFY nameChanged)
-    Q_PROPERTY(QString magicDnsSuffix READ magicDnsSuffix BINDABLE bindableMagicDnsSuffix NOTIFY magicDnsSuffixChanged)
-    Q_PROPERTY(bool magicDnsEnabled READ magicDnsEnabled BINDABLE bindableMagicDnsEnabled NOTIFY magicDnsEnabledChanged)
+    Q_PROPERTY(QString name READ name BINDABLE bindableName NOTIFY nameChanged FINAL)
+    Q_PROPERTY(QString magicDnsSuffix READ magicDnsSuffix BINDABLE bindableMagicDnsSuffix NOTIFY magicDnsSuffixChanged FINAL)
+    Q_PROPERTY(bool magicDnsEnabled READ magicDnsEnabled BINDABLE bindableMagicDnsEnabled NOTIFY magicDnsEnabledChanged FINAL)
 
 public:
     explicit TailnetStatus(QObject *parent = nullptr)

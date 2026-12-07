@@ -13,10 +13,10 @@ class UserProfile : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    Q_PROPERTY(qint64 userId READ userId BINDABLE bindableUserId NOTIFY userIdChanged)
-    Q_PROPERTY(QString loginName READ loginName BINDABLE bindableLoginName NOTIFY loginNameChanged)
-    Q_PROPERTY(QString displayName READ displayName BINDABLE bindableDisplayName NOTIFY displayNameChanged)
-    Q_PROPERTY(QString profilePicUrl READ profilePicUrl BINDABLE bindableProfilePicUrl NOTIFY profilePicUrlChanged)
+    Q_PROPERTY(qint64 userId READ userId BINDABLE bindableUserId NOTIFY userIdChanged FINAL)
+    Q_PROPERTY(QString loginName READ loginName BINDABLE bindableLoginName NOTIFY loginNameChanged FINAL)
+    Q_PROPERTY(QString displayName READ displayName BINDABLE bindableDisplayName NOTIFY displayNameChanged FINAL)
+    Q_PROPERTY(QString profilePicUrl READ profilePicUrl BINDABLE bindableProfilePicUrl NOTIFY profilePicUrlChanged FINAL)
 
 public:
     explicit UserProfile(QObject *parent = nullptr)

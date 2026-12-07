@@ -9,7 +9,7 @@
 class AppConnectorPreferences : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(bool advertise READ advertise BINDABLE bindableAdvertise NOTIFY advertiseChanged)
+    Q_PROPERTY(bool advertise READ advertise BINDABLE bindableAdvertise NOTIFY advertiseChanged FINAL)
 
 public:
     explicit AppConnectorPreferences(QObject *parent = nullptr)

@@ -15,14 +15,14 @@ class LoginProfile : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    Q_PROPERTY(QString id READ id BINDABLE bindableId NOTIFY idChanged)
-    Q_PROPERTY(QString name READ name BINDABLE bindableName NOTIFY nameChanged)
-    Q_PROPERTY(NetworkProfile *networkProfile READ networkProfile CONSTANT)
-    Q_PROPERTY(QString key READ key BINDABLE bindableKey NOTIFY keyChanged)
-    Q_PROPERTY(UserProfile *userProfile READ userProfile CONSTANT)
-    Q_PROPERTY(QString nodeId READ nodeId BINDABLE bindableNodeId NOTIFY nodeIdChanged)
-    Q_PROPERTY(QString localUserId READ localUserId BINDABLE bindableLocalUserId NOTIFY localUserIdChanged)
-    Q_PROPERTY(QString controlUrl READ controlUrl BINDABLE bindableControlUrl NOTIFY controlUrlChanged)
+    Q_PROPERTY(QString id READ id BINDABLE bindableId NOTIFY idChanged FINAL)
+    Q_PROPERTY(QString name READ name BINDABLE bindableName NOTIFY nameChanged FINAL)
+    Q_PROPERTY(NetworkProfile *networkProfile READ networkProfile CONSTANT FINAL)
+    Q_PROPERTY(QString key READ key BINDABLE bindableKey NOTIFY keyChanged FINAL)
+    Q_PROPERTY(UserProfile *userProfile READ userProfile CONSTANT FINAL)
+    Q_PROPERTY(QString nodeId READ nodeId BINDABLE bindableNodeId NOTIFY nodeIdChanged FINAL)
+    Q_PROPERTY(QString localUserId READ localUserId BINDABLE bindableLocalUserId NOTIFY localUserIdChanged FINAL)
+    Q_PROPERTY(QString controlUrl READ controlUrl BINDABLE bindableControlUrl NOTIFY controlUrlChanged FINAL)
 
 public:
     explicit LoginProfile(QObject *parent = nullptr)

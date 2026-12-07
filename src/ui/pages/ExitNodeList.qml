@@ -6,7 +6,6 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.fkoehler.KTailctl as KTailctl
 import org.kde.kirigamiaddons.formcard as FormCard
-import "qrc:/ui/components"
 
 Kirigami.ScrollablePage {
     id: page
@@ -45,7 +44,7 @@ Kirigami.ScrollablePage {
 
     Component {
         id: peerInfoComponent
-        PeerInfo {}
+        KTailctl.PeerInfo {}
     }
 
     // A single exit-node row: icon + dns name on the left, a switch on the
@@ -151,9 +150,9 @@ Kirigami.ScrollablePage {
             width: nodeListView.width
             spacing: 0
 
-            DaemonError {}
-            OperatorWarning {}
-            AuthError {}
+            KTailctl.DaemonError {}
+            KTailctl.OperatorWarning {}
+            KTailctl.AuthError {}
 
             FormCard.FormHeader {
                 Layout.fillWidth: true
