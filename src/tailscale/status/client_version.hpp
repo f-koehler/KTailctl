@@ -14,12 +14,12 @@ class ClientVersion : public QObject
     Q_OBJECT
     QML_ELEMENT
 
-    Q_PROPERTY(bool runningLatest READ runningLatest BINDABLE bindableRunningLatest NOTIFY runningLatestChanged)
-    Q_PROPERTY(QString latestVersion READ latestVersion BINDABLE bindableLatestVersion NOTIFY latestVersionChanged)
-    Q_PROPERTY(bool urgentSecurityUpdate READ urgentSecurityUpdate BINDABLE bindableUrgentSecurityUpdate NOTIFY urgentSecurityUpdateChanged)
-    Q_PROPERTY(bool notify READ notify BINDABLE bindableNotify NOTIFY notifyChanged)
-    Q_PROPERTY(QString notifyUrl READ notifyUrl BINDABLE bindableNotifyUrl NOTIFY notifyUrlChanged)
-    Q_PROPERTY(QString notifyText READ notifyText BINDABLE bindableNotifyText NOTIFY notifyTextChanged)
+    Q_PROPERTY(bool runningLatest READ runningLatest BINDABLE bindableRunningLatest NOTIFY runningLatestChanged FINAL)
+    Q_PROPERTY(QString latestVersion READ latestVersion BINDABLE bindableLatestVersion NOTIFY latestVersionChanged FINAL)
+    Q_PROPERTY(bool urgentSecurityUpdate READ urgentSecurityUpdate BINDABLE bindableUrgentSecurityUpdate NOTIFY urgentSecurityUpdateChanged FINAL)
+    Q_PROPERTY(bool notify READ notify BINDABLE bindableNotify NOTIFY notifyChanged FINAL)
+    Q_PROPERTY(QString notifyUrl READ notifyUrl BINDABLE bindableNotifyUrl NOTIFY notifyUrlChanged FINAL)
+    Q_PROPERTY(QString notifyText READ notifyText BINDABLE bindableNotifyText NOTIFY notifyTextChanged FINAL)
 
 public:
     explicit ClientVersion(QObject *parent = nullptr)

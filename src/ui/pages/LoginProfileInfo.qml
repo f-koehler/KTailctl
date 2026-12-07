@@ -3,7 +3,6 @@ import org.fkoehler.KTailctl as KTailctl
 import org.kde.kirigami as Kirigami
 import QtQuick
 import QtQuick.Controls
-import "qrc:/ui/components"
 
 FormCard.FormCardPage {
     id: page
@@ -31,11 +30,11 @@ FormCard.FormCardPage {
         onTriggered: KTailctl.Tailscale.refreshLoginProfiles()
     }
 
-    DaemonError {}
+    KTailctl.DaemonError {}
 
-    OperatorWarning {}
+    KTailctl.OperatorWarning {}
 
-    AuthError {}
+    KTailctl.AuthError {}
 
     FormCard.FormHeader {
         title: "Login Profile"

@@ -6,7 +6,6 @@ import QtQuick
 import QtQml.Models
 import org.kde.kirigami as Kirigami
 import org.fkoehler.KTailctl as KTailctl
-import "qrc:/ui/components"
 
 Kirigami.ScrollablePage {
     id: page
@@ -53,7 +52,7 @@ Kirigami.ScrollablePage {
 
     Component {
         id: peerInfoComponent
-        PeerInfo {}
+        KTailctl.PeerInfo {}
     }
 
     // A single row: device icon + host name on the left, online dot on the right.
@@ -256,9 +255,9 @@ Kirigami.ScrollablePage {
             width: peerListView.width
             spacing: 0
 
-            DaemonError {}
-            OperatorWarning {}
-            AuthError {}
+            KTailctl.DaemonError {}
+            KTailctl.OperatorWarning {}
+            KTailctl.AuthError {}
 
             Kirigami.ListSectionHeader {
                 Layout.fillWidth: true

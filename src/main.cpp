@@ -54,12 +54,21 @@ void applyLoggingRules()
     }
     QLoggingCategory::setFilterRules(rules);
 }
+void disableQmlDiskCache()
+{
+    if (qEnvironmentVariableIsSet("QML_DISK_CACHE") || qEnvironmentVariableIsSet("QML_DISABLE_DISK_CACHE")
+        || qEnvironmentVariableIsSet("QML_FORCE_DISK_CACHE")) {
+        return;
+    }
+    qputenv("QML_DISK_CACHE", QByteArrayLiteral("aot"));
+}
 }
 
 void qml_register_types_org_fkoehler_KTailctl();
 
 auto main(int argc, char *argv[]) -> int
 {
+    disableQmlDiskCache();
     const QApplication app(argc, argv);
 
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/logo.svg")));
@@ -118,7 +127,7 @@ auto main(int argc, char *argv[]) -> int
     static constexpr int qmlMajorVersion = 254;
     qmlRegisterSingletonInstance("org.fkoehler.KTailctl", qmlMajorVersion, 0, "Config", config);
     new ConfigAutoSave(config, config); // cleaned up throug QObject ownership model
-    qmlRegisterSingletonType("org.fkoehler.KTailctl", qmlMajorVersion, 0, "About", [](QQmlEngine *engine, QJSEngine *) -> QJSValue {
+    qmlRegisterSingletonType("org.fkoehler.KTailctl", qmlMajorVersion, 0, "AboutData", [](QQmlEngine *engine, QJSEngine *) -> QJSValue {
         return engine->toScriptValue(KAboutData::applicationData());
     });
 

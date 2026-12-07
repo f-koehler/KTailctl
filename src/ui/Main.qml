@@ -25,31 +25,31 @@ Kirigami.ApplicationWindow {
         actions: [
             Kirigami.PagePoolAction {
                 icon.name: "system-users"
-                page: "qrc:/ui/pages/LoginProfileList.qml"
+                page: Qt.resolvedUrl("LoginProfileList.qml")
                 pagePool: mainPagePool
                 text: i18n("Login Profiles")
             },
             Kirigami.PagePoolAction {
                 icon.name: "distribute-graph-directed"
-                page: "qrc:/ui/pages/PeerList.qml"
+                page: Qt.resolvedUrl("PeerList.qml")
                 pagePool: mainPagePool
                 text: i18n("Peers")
             },
             Kirigami.PagePoolAction {
                 icon.name: "globe"
-                page: "qrc:/ui/pages/ExitNodeList.qml"
+                page: Qt.resolvedUrl("ExitNodeList.qml")
                 pagePool: mainPagePool
                 text: i18n("Exit Nodes")
             },
             Kirigami.PagePoolAction {
                 icon.name: "settings-configure"
-                page: "qrc:/ui/pages/Settings.qml"
+                page: Qt.resolvedUrl("Settings.qml")
                 pagePool: mainPagePool
                 text: i18n("Settings")
             },
             Kirigami.PagePoolAction {
                 icon.name: "help-about"
-                page: "qrc:/ui/pages/About.qml"
+                page: Qt.resolvedUrl("About.qml")
                 pagePool: mainPagePool
                 text: i18n("About")
             },
@@ -73,11 +73,11 @@ Kirigami.ApplicationWindow {
     }
 
     Component.onCompleted: {
-        mainPagePool.loadPage("qrc:/ui/pages/LoginProfileList.qml");
-        mainPagePool.loadPage("qrc:/ui/pages/PeerList.qml");
-        mainPagePool.loadPage("qrc:/ui/pages/ExitNodeList.qml");
-        mainPagePool.loadPage("qrc:/ui/pages/Settings.qml");
-        mainPagePool.loadPage("qrc:/ui/pages/About.qml");
-        pageStack.push(mainPagePool.loadPage("qrc:/ui/pages/PeerList.qml"));
+        mainPagePool.loadPage(Qt.resolvedUrl("LoginProfileList.qml"));
+        mainPagePool.loadPage(Qt.resolvedUrl("PeerList.qml"));
+        mainPagePool.loadPage(Qt.resolvedUrl("ExitNodeList.qml"));
+        mainPagePool.loadPage(Qt.resolvedUrl("Settings.qml"));
+        mainPagePool.loadPage(Qt.resolvedUrl("About.qml"));
+        pageStack.push(mainPagePool.loadPage(Qt.resolvedUrl("PeerList.qml")));
     }
 }

@@ -35,23 +35,23 @@ class Pinger : public QObject
     QML_ELEMENT
     QML_UNCREATABLE("Obtain a Pinger via Tailscale.pinger(address)")
 
-    Q_PROPERTY(QString address READ address CONSTANT)
-    Q_PROPERTY(bool running READ running NOTIFY runningChanged)
-    Q_PROPERTY(bool hasResult READ hasResult NOTIFY lastResultChanged)
-    Q_PROPERTY(bool lastSuccess READ lastSuccess NOTIFY lastResultChanged)
-    Q_PROPERTY(double lastLatencyMs READ lastLatencyMs NOTIFY lastResultChanged)
-    Q_PROPERTY(QString lastVia READ lastVia NOTIFY lastResultChanged)
-    Q_PROPERTY(QString lastError READ lastError NOTIFY lastResultChanged)
-    Q_PROPERTY(QDateTime lastTime READ lastTime NOTIFY lastResultChanged)
+    Q_PROPERTY(QString address READ address CONSTANT FINAL)
+    Q_PROPERTY(bool running READ running NOTIFY runningChanged FINAL)
+    Q_PROPERTY(bool hasResult READ hasResult NOTIFY lastResultChanged FINAL)
+    Q_PROPERTY(bool lastSuccess READ lastSuccess NOTIFY lastResultChanged FINAL)
+    Q_PROPERTY(double lastLatencyMs READ lastLatencyMs NOTIFY lastResultChanged FINAL)
+    Q_PROPERTY(QString lastVia READ lastVia NOTIFY lastResultChanged FINAL)
+    Q_PROPERTY(QString lastError READ lastError NOTIFY lastResultChanged FINAL)
+    Q_PROPERTY(QDateTime lastTime READ lastTime NOTIFY lastResultChanged FINAL)
     // Latency samples in milliseconds, oldest first. A value of -1 marks a
     // failed/timed-out sample so the graph can render a gap.
-    Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
+    Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged FINAL)
     // Epoch-millisecond timestamps parallel to history, so the graph can plot
     // samples against wall-clock time and show gaps for paused periods.
-    Q_PROPERTY(QVariantList historyTimes READ historyTimes NOTIFY historyChanged)
-    Q_PROPERTY(double maxLatencyMs READ maxLatencyMs NOTIFY historyChanged)
+    Q_PROPERTY(QVariantList historyTimes READ historyTimes NOTIFY historyChanged FINAL)
+    Q_PROPERTY(double maxLatencyMs READ maxLatencyMs NOTIFY historyChanged FINAL)
     // Milliseconds between consecutive pings while running.
-    Q_PROPERTY(int intervalMs READ intervalMs CONSTANT)
+    Q_PROPERTY(int intervalMs READ intervalMs CONSTANT FINAL)
 
 public:
     // Maximum number of samples retained for the live graph.

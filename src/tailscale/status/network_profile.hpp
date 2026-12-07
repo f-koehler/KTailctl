@@ -12,9 +12,9 @@ class NetworkProfile : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    Q_PROPERTY(QString magicDnsName READ magicDnsName BINDABLE bindableMagicDnsName NOTIFY magicDnsNameChanged)
-    Q_PROPERTY(QString domainName READ domainName BINDABLE bindableDomainName NOTIFY domainNameChanged)
-    Q_PROPERTY(QString displayName READ displayName BINDABLE bindableDisplayName NOTIFY displayNameChanged)
+    Q_PROPERTY(QString magicDnsName READ magicDnsName BINDABLE bindableMagicDnsName NOTIFY magicDnsNameChanged FINAL)
+    Q_PROPERTY(QString domainName READ domainName BINDABLE bindableDomainName NOTIFY domainNameChanged FINAL)
+    Q_PROPERTY(QString displayName READ displayName BINDABLE bindableDisplayName NOTIFY displayNameChanged FINAL)
 
 public:
     explicit NetworkProfile(QObject *parent = nullptr)

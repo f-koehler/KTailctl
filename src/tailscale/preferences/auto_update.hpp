@@ -9,8 +9,8 @@
 class AutoUpdatePreferences : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(bool check READ check BINDABLE bindableCheck NOTIFY checkChanged)
-    Q_PROPERTY(bool apply READ apply BINDABLE bindableApply NOTIFY applyChanged)
+    Q_PROPERTY(bool check READ check BINDABLE bindableCheck NOTIFY checkChanged FINAL)
+    Q_PROPERTY(bool apply READ apply BINDABLE bindableApply NOTIFY applyChanged FINAL)
 
 public:
     explicit AutoUpdatePreferences(QObject *parent = nullptr)

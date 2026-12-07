@@ -4,7 +4,6 @@ import org.kde.kirigami as Kirigami
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import "qrc:/ui/components"
 
 FormCard.FormCardPage {
     id: page
@@ -62,11 +61,11 @@ FormCard.FormCardPage {
         }
     ]
 
-    DaemonError {}
+    KTailctl.DaemonError {}
 
-    OperatorWarning {}
+    KTailctl.OperatorWarning {}
 
-    AuthError {}
+    KTailctl.AuthError {}
 
     FormCard.FormHeader {
         title: "Addresses"
@@ -142,7 +141,7 @@ FormCard.FormCardPage {
                     }
                 }
 
-                PingGraph {
+                KTailctl.PingGraph {
                     Layout.fillWidth: true
                     implicitHeight: Kirigami.Units.gridUnit * 6
                     pinger: page.pinger
