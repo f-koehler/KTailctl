@@ -15,6 +15,11 @@ TrayMenuAccounts::TrayMenuAccounts(Tailscale *tailscale, QWidget *parent)
     , mRoleIndexId(tailscale->loginProfileModel()->roleIndexForProperty("id"))
     , mRoleIndexName(tailscale->loginProfileModel()->roleIndexForProperty("name"))
     , mNetworkManager(new QNetworkAccessManager(this))
+    , mAccountActions(this, tr("No accounts"), [this](const QString &profileId) {
+        mTailscale->switchAccount(profileId);
+        // Show the account that is really current, also if switching failed.
+        rebuildMenu();
+    })
 {
     setIcon(QIcon::fromTheme(QStringLiteral("system-users")));
     if (mRoleIndexId == -1) {
@@ -77,15 +82,8 @@ void TrayMenuAccounts::rebuildMenu()
         return;
     }
 
-    struct Account {
-        QString id;
-        QString name;
-        QIcon icon;
-    };
-    QList<Account> accounts;
-    QString signature;
+    QList<TrayMenuUtil::ExclusiveActionList::Entry> accounts;
     const QString currentId = mTailscale->currentLoginProfileId();
-    signature += currentId + QLatin1Char('\x1e');
     const int rows = mTailscale->loginProfileModel()->rowCount(QModelIndex{});
     for (int row = 0; row < rows; ++row) {
         const QModelIndex index = mTailscale->loginProfileModel()->index(row, 0);
@@ -96,29 +94,7 @@ void TrayMenuAccounts::rebuildMenu()
         if (const LoginProfile *profile = mTailscale->loginProfileWithId(profileId)) {
             icon = resolveIcon(profile->userProfile()->profilePicUrl());
         }
-        signature += profileId + QLatin1Char('\x1f') + name + QLatin1Char('\x1f') + QString::number(icon.cacheKey()) + QLatin1Char('\x1e');
-        accounts.append({.id = std::move(profileId), .name = std::move(name), .icon = std::move(icon)});
+        accounts.append({.id = std::move(profileId), .text = std::move(name), .icon = std::move(icon)});
     }
-    if (mBuilt && signature == mLastSignature) {
-        return;
-    }
-    mBuilt = true;
-    mLastSignature = signature;
-
-    clear();
-    if (accounts.isEmpty()) {
-        addAction(tr("No accounts"))->setEnabled(false);
-        return;
-    }
-    for (const Account &account : std::as_const(accounts)) {
-        QAction *action = addAction(account.icon, account.name);
-        action->setCheckable(true);
-        action->setChecked(account.id == currentId);
-        if (account.id != currentId) {
-            const QString profileId = account.id;
-            connect(action, &QAction::triggered, this, [this, profileId] {
-                mTailscale->switchAccount(profileId);
-            });
-        }
-    }
+    mAccountActions.sync(accounts, currentId);
 }
