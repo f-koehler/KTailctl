@@ -62,7 +62,7 @@ repos:
         pass_filenames: false
         files: ^src/tailscale/wrapper/
         additional_dependencies:
-          - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0"
+          - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0"
       - id: golangci-lint-fmt
         name: golangci-lint fmt
         language: golang
@@ -72,7 +72,7 @@ repos:
         pass_filenames: false
         files: ^src/tailscale/wrapper/
         additional_dependencies:
-          - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0"
+          - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0"
       - id: govulncheck
         name: govulncheck
         language: golang
@@ -82,7 +82,7 @@ repos:
         pass_filenames: false
         files: ^src/tailscale/wrapper/
         additional_dependencies:
-          - "golang.org/x/vuln/cmd/govulncheck@v1.10.0"
+          - "golang.org/x/vuln/cmd/govulncheck@v1.11.0"
       - id: shfmt
         name: shfmt
         language: golang
