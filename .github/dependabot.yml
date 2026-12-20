@@ -1,21 +1,8 @@
 ---
 version: 2
-# Updates are consolidated into a few PRs so metadata (assignee, project,
-# milestone) only has to be set once and CI failures are fixed in one place.
-#
-# - go:    everything that tends to need manual intervention (tailscale.com
-#          wrapper, Go tooling such as golangci-lint)
-# - tools: CI/dev tooling that normally merges without changes
+# All updates are consolidated into one weekly pull request to reduce workload.
 multi-ecosystem-groups:
-  go:
-    schedule:
-      interval: "weekly"
-    assignees:
-      - "f-koehler"
-    labels:
-      - "dependencies"
-      - "go"
-  tools:
+  everything:
     schedule:
       interval: "weekly"
     assignees:
@@ -25,29 +12,29 @@ multi-ecosystem-groups:
 updates:
   - package-ecosystem: "gomod"
     directory: "src/tailscale/wrapper"
-    multi-ecosystem-group: "go"
+    multi-ecosystem-group: "everything"
     patterns: ["*"]
   - package-ecosystem: "gomod"
     directory: "tools"
-    multi-ecosystem-group: "go"
+    multi-ecosystem-group: "everything"
     patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"
-    multi-ecosystem-group: "tools"
+    multi-ecosystem-group: "everything"
     patterns: ["*"]
   - package-ecosystem: "docker"
     directory: "/.github/ci-image"
-    multi-ecosystem-group: "tools"
+    multi-ecosystem-group: "everything"
     patterns: ["*"]
   - package-ecosystem: "pre-commit"
     directory: "/"
-    multi-ecosystem-group: "tools"
+    multi-ecosystem-group: "everything"
     patterns: ["*"]
   - package-ecosystem: "uv"
     directory: "/"
-    multi-ecosystem-group: "tools"
+    multi-ecosystem-group: "everything"
     patterns: ["*"]
   - package-ecosystem: "nix"
     directory: "/"
-    multi-ecosystem-group: "tools"
+    multi-ecosystem-group: "everything"
     patterns: ["*"]
