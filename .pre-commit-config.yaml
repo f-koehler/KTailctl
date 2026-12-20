@@ -26,7 +26,7 @@ repos:
       - id: mixed-line-ending
       - id: trailing-whitespace
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: "v23.1.5"
+    rev: "v23.1.8"
     hooks:
       - id: clang-format
   - repo: https://github.com/neocmakelsp/neocmakelsp
@@ -56,44 +56,44 @@ repos:
       - id: golangci-lint
         name: golangci-lint
         language: golang
-        language_version: 1.27.4
+        language_version: 1.27.5
         entry: bash -c
         args: ["cd src/tailscale/wrapper && golangci-lint run --fix"]
         pass_filenames: false
         files: ^src/tailscale/wrapper/
         additional_dependencies:
-          - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0"
+          - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0"
       - id: golangci-lint-fmt
         name: golangci-lint fmt
         language: golang
-        language_version: 1.27.4
+        language_version: 1.27.5
         entry: bash -c
         args: ["cd src/tailscale/wrapper && golangci-lint fmt"]
         pass_filenames: false
         files: ^src/tailscale/wrapper/
         additional_dependencies:
-          - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0"
+          - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0"
       - id: govulncheck
         name: govulncheck
         language: golang
-        language_version: 1.27.4
+        language_version: 1.27.5
         entry: bash -c
         args: ["cd src/tailscale/wrapper && govulncheck ./..."]
         pass_filenames: false
         files: ^src/tailscale/wrapper/
         additional_dependencies:
-          - "golang.org/x/vuln/cmd/govulncheck@v1.10.0"
+          - "golang.org/x/vuln/cmd/govulncheck@v1.11.0"
       - id: shfmt
         name: shfmt
         language: golang
-        language_version: 1.27.4
+        language_version: 1.27.5
         entry: shfmt
         args: [-w]
         types: [shell]
         additional_dependencies:
           - "mvdan.cc/sh/v3/cmd/shfmt@v3.15.0"
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
       - id: ruff-check
         args: [--fix]
@@ -118,11 +118,11 @@ repos:
     hooks:
       - id: actionlint
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
   - repo: https://github.com/golangci/golangci-lint
-    rev: v2.15.0
+    rev: v2.16.0
     hooks:
       - id: golangci-lint-config-verify
         args:
