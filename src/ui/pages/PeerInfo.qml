@@ -3,6 +3,7 @@ import org.fkoehler.KTailctl as KTailctl
 import org.kde.kirigami as Kirigami
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 FormCard.FormCardPage {
@@ -17,6 +18,8 @@ FormCard.FormCardPage {
     // First Tailscale IP of the peer; the target for pinging.
     readonly property string pingAddress: (peer?.tailscaleIps?.length ?? 0) > 0 ? peer.tailscaleIps[0] : ""
     readonly property bool pingAvailable: !isSelf && pingAddress !== ""
+    // Whether files can be sent to this peer via Taildrop
+    readonly property bool taildropAvailable: !isSelf && (peer?.taildropTargetStatus === KTailctl.PeerStatus.Available || peer?.taildropTargetStatus === KTailctl.PeerStatus.Unknown)
     // Lazily created, cached per-address Pinger (see Tailscale::pinger).
     readonly property var pinger: pingAvailable ? KTailctl.Tailscale.pinger(pingAddress) : null
 
@@ -148,6 +151,33 @@ FormCard.FormCardPage {
                     visible: page.pinger && (page.pinger.running || page.pinger.hasResult)
                 }
             }
+        }
+    }
+
+    FormCard.FormHeader {
+        visible: page.taildropAvailable
+        title: "Taildrop"
+    }
+
+    FormCard.FormCard {
+        visible: page.taildropAvailable
+
+        FormCard.FormButtonDelegate {
+            id: sendFiles
+            text: "Send files"
+            description: "Select files to send"
+            trailingLogo.source: "fileopen"
+            onClicked: sendFilesDialog.open()
+        }
+    }
+
+    FileDialog {
+        id: sendFilesDialog
+        title: "Send files to " + (page.peer?.hostName ?? "")
+        fileMode: FileDialog.OpenFiles
+        parentWindow: page.Window.window
+        onAccepted: {
+            KTailctl.Tailscale.taildropSender.sendFileUrls(page.peer.peerId, page.peer.hostName, selectedFiles);
         }
     }
 
