@@ -37,11 +37,11 @@ auto TaildropSender::sendFiles(const QString &peerId, const QString &peerName, c
     }
 
     auto *job = new TaildropSendJob(peerId, peerName, files, this);
-    connect(job, &KJob::result, this, [this, job]() -> void {
+    connect(job, &KJob::result, this, [this, job]() {
         onJobResult(job);
     });
     // The model does not watch the job's properties, so let it know that the roles changed.
-    connect(job, &TaildropSendJob::progressChanged, this, [this, job]() -> void {
+    connect(job, &TaildropSendJob::progressChanged, this, [this, job]() {
         mJobModel->notifyItemChanged(job);
     });
     mJobs.append(job);
