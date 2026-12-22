@@ -21,6 +21,7 @@ FormCard.FormCardPage {
     readonly property bool pingAvailable: !isSelf && pingAddress !== ""
     // Whether files can be sent to this peer via Taildrop
     readonly property bool taildropAvailable: !isSelf && (peer?.taildropTargetStatus === KTailctl.PeerStatus.Available || peer?.taildropTargetStatus === KTailctl.PeerStatus.Unknown)
+    readonly property bool taildropVisible: taildropAvailable || transferRepeater.count > 0
     // Lazily created, cached per-address Pinger (see Tailscale::pinger).
     readonly property var pinger: pingAvailable ? KTailctl.Tailscale.pinger(pingAddress) : null
 
@@ -156,22 +157,22 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormHeader {
-        visible: page.taildropAvailable
+        visible: page.taildropVisible
         title: "Taildrop"
     }
     // Wraps the card so files can also be dropped onto it, e.g. from a file manager.
     DropArea {
         id: sendFilesDropArea
-        visible: page.taildropAvailable
+        visible: page.taildropVisible
         keys: ["text/uri-list"]
 
         Layout.fillWidth: true
         implicitWidth: sendFilesCard.implicitWidth
         implicitHeight: sendFilesCard.implicitHeight
 
-        // Sending copies files to the remote -> reject move-only sources
+        // Sending copies files to the remote -> reject move-only sources.
         onEntered: drag => {
-            drag.accepted = (drag.supportedActions & Qt.CopyAction) !== 0;
+            drag.accepted = page.taildropAvailable && (drag.supportedActions & Qt.CopyAction) !== 0;
         }
 
         onDropped: drop => {
@@ -189,6 +190,7 @@ FormCard.FormCardPage {
 
             FormCard.FormButtonDelegate {
                 id: sendFiles
+                visible: page.taildropAvailable
                 text: "Send files"
                 description: "Select files to send or drag&drop them here"
                 trailingLogo.source: "fileopen"
@@ -199,6 +201,7 @@ FormCard.FormCardPage {
             // leave the model, so their rows disappear on their own. Failed ones stay
             // until they are dismissed.
             Repeater {
+                id: transferRepeater
                 model: SortFilterProxyModel {
                     model: KTailctl.Tailscale.taildropSender.jobModel
                     filters: ValueFilter {
