@@ -169,6 +169,13 @@ void TaildropSendJob::start()
         });
 }
 
+void TaildropSendJob::cancel()
+{
+    if (!isFinished()) {
+        kill(KJob::EmitResult);
+    }
+}
+
 auto TaildropSendJob::doKill() -> bool
 {
     qCInfo(Logging::Taildrop) << "Cancelling transfer to" << mPeerName;
@@ -205,6 +212,10 @@ void TaildropSendJob::updateProgress()
 
 void TaildropSendJob::onWorkerFinished(qsizetype filesSent, const QString &errorMessage)
 {
+    // A cancelled job is already finished and its outcome reported, the worker only winds down afterwards. That must not turn into a failure on top.
+    if (isFinished()) {
+        return;
+    }
     mProgressTimer->stop();
     updateProgress();
 
