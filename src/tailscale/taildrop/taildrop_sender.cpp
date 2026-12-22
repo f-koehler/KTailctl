@@ -41,8 +41,15 @@ auto TaildropSender::sendFiles(const QString &peerId, const QString &peerName, c
         onJobResult(job);
     });
     // The model does not watch the job's properties, so let it know that the roles changed.
-    connect(job, &TaildropSendJob::progressChanged, this, [this, job]() {
+    const auto notifyChanged = [this, job]() {
         mJobModel->notifyItemChanged(job);
+    };
+    connect(job, &TaildropSendJob::progressChanged, this, notifyChanged);
+    connect(job, &TaildropSendJob::failedChanged, this, notifyChanged);
+    // Failed jobs do not delete themselves, see TaildropSendJob::dismiss().
+    connect(job, &TaildropSendJob::dismissed, this, [this, job]() {
+        mJobModel->removeItem(mJobModel->indexOf(job));
+        job->deleteLater();
     });
     mJobs.append(job);
     mJobModel->addItem(job);
@@ -86,8 +93,10 @@ auto TaildropSender::activeJobCount() const -> int
 void TaildropSender::onJobResult(TaildropSendJob *job)
 {
     mJobs.removeAll(job);
-    // Do not wait for the job to delete itself, which happens later.
-    mJobModel->removeItem(mJobModel->indexOf(job));
+    // A failed job stays in the model until it is dismissed. Any other one is done, so do not wait for it to delete itself, which happens later.
+    if (!job->failed()) {
+        mJobModel->removeItem(mJobModel->indexOf(job));
+    }
     Q_EMIT jobFinished(job);
     Q_EMIT activeJobCountChanged();
 

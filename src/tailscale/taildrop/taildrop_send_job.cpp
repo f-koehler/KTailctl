@@ -176,6 +176,13 @@ void TaildropSendJob::cancel()
     }
 }
 
+void TaildropSendJob::dismiss()
+{
+    if (failed()) {
+        Q_EMIT dismissed();
+    }
+}
+
 auto TaildropSendJob::doKill() -> bool
 {
     qCInfo(Logging::Taildrop) << "Cancelling transfer to" << mPeerName;
@@ -224,6 +231,10 @@ void TaildropSendJob::onWorkerFinished(qsizetype filesSent, const QString &error
         qCWarning(Logging::Taildrop) << "Failed to send" << file << "to" << mPeerName << ":" << errorMessage;
         setError(KJob::UserDefinedError);
         setErrorText(tr("Failed to send %1 to %2: %3").arg(file, mPeerName, errorMessage));
+        mErrorMessage = errorMessage;
+        // Outlive result(), so that the UI can keep showing the failure until the job is dismissed.
+        setAutoDelete(false);
+        Q_EMIT failedChanged();
     } else {
         qCInfo(Logging::Taildrop) << "Sent" << filesSent << "file(s) to" << mPeerName;
     }

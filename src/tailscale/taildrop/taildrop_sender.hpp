@@ -1,7 +1,6 @@
 #ifndef KTAILCTL_TAILDROP_SENDER_HPP
 #define KTAILCTL_TAILDROP_SENDER_HPP
 
-#include <QAbstractListModel>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -16,7 +15,8 @@
 
 using TaildropJobModelBase = PropertyListModel<TaildropSendJob, PropertyListModelOwnership::External>;
 
-/// The currently running jobs for the UI, with the properties of TaildropSendJob as roles. Rows are removed once a job is finished.
+/// The running jobs for the UI, with the properties of TaildropSendJob as roles. Rows are removed once a job is finished, except for failed jobs: they stay
+/// until they are dismissed.
 class TaildropJobModel : public TaildropJobModelBase
 {
     Q_OBJECT
@@ -29,7 +29,7 @@ public:
  * Entry point for sending files via Taildrop.
  *
  * Creates and starts a TaildropSendJob per request, keeps track of the running jobs and notifies the user once a job finishes. The running jobs, including
- * their progress, are available to the UI as jobModel().
+ * their progress, and the failed ones that were not dismissed yet are available to the UI as jobModel().
  */
 class TaildropSender : public QObject
 {

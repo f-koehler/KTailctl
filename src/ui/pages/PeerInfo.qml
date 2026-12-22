@@ -196,7 +196,8 @@ FormCard.FormCardPage {
             }
 
             // One progress bar per running transfer to this peer. Finished transfers
-            // leave the model, so their rows disappear on their own.
+            // leave the model, so their rows disappear on their own. Failed ones stay
+            // until they are dismissed.
             Repeater {
                 model: SortFilterProxyModel {
                     model: KTailctl.Tailscale.taildropSender.jobModel
@@ -210,12 +211,14 @@ FormCard.FormCardPage {
                 delegate: FormCard.AbstractFormDelegate {
                     id: transfer
 
-                    // The TaildropSendJob itself, needed to cancel it
+                    // The TaildropSendJob itself, needed to cancel or dismiss it
                     required property var self
                     required property string currentFileName
                     required property int fileCount
                     required property int filesSent
                     required property double progress
+                    required property bool failed
+                    required property string errorMessage
 
                     readonly property int percent: Math.round(progress * 100)
 
@@ -234,32 +237,53 @@ FormCard.FormCardPage {
                                 Label {
                                     Layout.fillWidth: true
                                     text: transfer.currentFileName
+                                    // File names and error messages are shown as they are, never as rich text
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideMiddle
                                 }
 
                                 Label {
                                     // filesSent counts the finished files, the current one is the next
-                                    text: (transfer.fileCount > 1 ? "File " + Math.min(transfer.filesSent + 1, transfer.fileCount) + " of " + transfer.fileCount + " · " : "") + transfer.percent + "%"
-                                    color: Kirigami.Theme.disabledTextColor
+                                    text: (transfer.fileCount > 1 ? "File " + Math.min(transfer.filesSent + 1, transfer.fileCount) + " of " + transfer.fileCount + " · " : "") + (transfer.failed ? "Failed" : transfer.percent + "%")
+                                    color: transfer.failed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
                                 }
                             }
 
                             ProgressBar {
+                                visible: !transfer.failed
                                 Layout.fillWidth: true
                                 from: 0
                                 to: 1
                                 value: transfer.progress
                             }
+
+                            Label {
+                                visible: transfer.failed
+                                Layout.fillWidth: true
+                                text: transfer.errorMessage
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 3
+                                elide: Text.ElideRight
+                                color: Kirigami.Theme.negativeTextColor
+                            }
                         }
 
+                        // Cancels a running transfer, or removes a failed one
                         ToolButton {
-                            icon.name: "process-stop"
-                            text: "Cancel transfer"
+                            icon.name: transfer.failed ? "dialog-close" : "process-stop"
+                            text: transfer.failed ? "Dismiss" : "Cancel transfer"
                             display: AbstractButton.IconOnly
                             ToolTip.visible: hovered
                             ToolTip.text: text
                             ToolTip.delay: Kirigami.Units.toolTipDelay
-                            onClicked: transfer.self.cancel()
+                            onClicked: {
+                                if (transfer.failed) {
+                                    transfer.self.dismiss();
+                                } else {
+                                    transfer.self.cancel();
+                                }
+                            }
                         }
                     }
                 }
