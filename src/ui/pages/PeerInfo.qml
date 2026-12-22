@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import QtQml.Models
 
 FormCard.FormCardPage {
     id: page
@@ -184,6 +185,7 @@ FormCard.FormCardPage {
         FormCard.FormCard {
             id: sendFilesCard
             anchors.fill: parent
+            autoSeparators: true
 
             FormCard.FormButtonDelegate {
                 id: sendFiles
@@ -191,6 +193,59 @@ FormCard.FormCardPage {
                 description: "Select files to send or drag&drop them here"
                 trailingLogo.source: "fileopen"
                 onClicked: sendFilesDialog.open()
+            }
+
+            // One progress bar per running transfer to this peer. Finished transfers
+            // leave the model, so their rows disappear on their own.
+            Repeater {
+                model: SortFilterProxyModel {
+                    model: KTailctl.Tailscale.taildropSender.jobModel
+                    filters: ValueFilter {
+                        roleName: "peerId"
+                        value: page.peer?.peerId ?? ""
+                    }
+                }
+
+                // FormCard has no progress delegate, so build one like the Ping and Tags rows.
+                delegate: FormCard.AbstractFormDelegate {
+                    id: transfer
+
+                    required property string currentFileName
+                    required property int fileCount
+                    required property int filesSent
+                    required property double progress
+
+                    readonly property int percent: Math.round(progress * 100)
+
+                    background: null
+                    contentItem: ColumnLayout {
+                        spacing: Kirigami.Units.smallSpacing
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Kirigami.Units.largeSpacing
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: transfer.currentFileName
+                                elide: Text.ElideMiddle
+                            }
+
+                            Label {
+                                // filesSent counts the finished files, the current one is the next
+                                text: (transfer.fileCount > 1 ? "File " + Math.min(transfer.filesSent + 1, transfer.fileCount) + " of " + transfer.fileCount + " · " : "") + transfer.percent + "%"
+                                color: Kirigami.Theme.disabledTextColor
+                            }
+                        }
+
+                        ProgressBar {
+                            Layout.fillWidth: true
+                            from: 0
+                            to: 1
+                            value: transfer.progress
+                        }
+                    }
+                }
             }
         }
 

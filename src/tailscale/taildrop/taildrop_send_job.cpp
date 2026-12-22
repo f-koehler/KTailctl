@@ -42,7 +42,7 @@ struct SendJobState {
     /// Job ID used to address this transfer in the Go wrapper.
     const quint64 id;
     /// Index of the file currently being transferred (== number of files completed).
-    std::atomic<qsizetype> currentFile{0};
+    std::atomic<qsizetype> currentFileIndex{0};
     /// Bytes of the current file sent so far, updated from a Go thread.
     std::atomic<qint64> currentFileBytes{0};
 
@@ -106,7 +106,7 @@ auto sendFiles(Taildrop::SendJobState &state, const QString &peerId, const QStri
             return result;
         }
         ++result.filesSent;
-        state.currentFile.store(result.filesSent);
+        state.currentFileIndex.store(result.filesSent);
     }
     return result;
 }
@@ -121,6 +121,9 @@ TaildropSendJob::TaildropSendJob(QString peerId, QString peerName, QStringList f
     , mState(std::make_shared<Taildrop::SendJobState>(nextJobId()))
 {
     setCapabilities(KJob::Killable);
+    if (!mFiles.isEmpty()) {
+        mCurrentFileName = QFileInfo(mFiles.constFirst()).fileName();
+    }
     mProgressTimer->setInterval(ProgressIntervalMs);
     connect(mProgressTimer, &QTimer::timeout, this, &TaildropSendJob::updateProgress);
 }
@@ -176,26 +179,33 @@ auto TaildropSendJob::doKill() -> bool
 
 void TaildropSendJob::updateProgress()
 {
-    const qsizetype currentFile = mState->currentFile.load();
+    const qsizetype currentFileIndex = mState->currentFileIndex.load();
     const qint64 currentFileBytes = mState->currentFileBytes.load();
 
-    qint64 bytes = std::accumulate(mFileSizes.cbegin(), mFileSizes.cbegin() + std::min(currentFile, mFileSizes.size()), qint64{0});
-    if (currentFile < mFileSizes.size()) {
-        bytes += std::min(currentFileBytes, mFileSizes.at(currentFile));
-        if (currentFile != mLastReportedFile) {
-            mLastReportedFile = currentFile;
-            Q_EMIT infoMessage(this, tr("Sending %1").arg(QFileInfo(mFiles.at(currentFile)).fileName()));
+    bool changed = false;
+    qint64 bytes = std::accumulate(mFileSizes.cbegin(), mFileSizes.cbegin() + std::min(currentFileIndex, mFileSizes.size()), qint64{0});
+    if (currentFileIndex < mFileSizes.size()) {
+        bytes += std::min(currentFileBytes, mFileSizes.at(currentFileIndex));
+        if (currentFileIndex != mLastReportedFile) {
+            mLastReportedFile = currentFileIndex;
+            mCurrentFileName = QFileInfo(mFiles.at(currentFileIndex)).fileName();
+            changed = true;
+            Q_EMIT infoMessage(this, tr("Sending %1").arg(mCurrentFileName));
         }
     }
 
-    setProcessedAmount(KJob::Files, static_cast<qulonglong>(currentFile));
+    changed = changed || (currentFileIndex != mFilesSent) || (static_cast<qulonglong>(bytes) != processedAmount(KJob::Bytes));
+    mFilesSent = currentFileIndex;
+    setProcessedAmount(KJob::Files, static_cast<qulonglong>(currentFileIndex));
     setProcessedAmount(KJob::Bytes, static_cast<qulonglong>(bytes));
+    if (changed) {
+        Q_EMIT progressChanged();
+    }
 }
 
 void TaildropSendJob::onWorkerFinished(qsizetype filesSent, const QString &errorMessage)
 {
     mProgressTimer->stop();
-    mFilesSent = filesSent;
     updateProgress();
 
     if (!errorMessage.isEmpty()) {

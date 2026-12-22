@@ -30,6 +30,15 @@ class TaildropSendJob : public KJob
 {
     Q_OBJECT
 
+    Q_PROPERTY(QString peerId READ peerId CONSTANT FINAL)
+    Q_PROPERTY(int fileCount READ fileCount CONSTANT FINAL)
+    /// Number of files that were sent completely so far; the file being transferred right now is the (filesSent + 1)th.
+    Q_PROPERTY(int filesSent READ filesSent NOTIFY progressChanged FINAL)
+    /// Name of the file being transferred, or of the last one once all are done.
+    Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY progressChanged FINAL)
+    /// Fraction of the bytes of all files that was sent so far, from 0.0 to 1.0.
+    Q_PROPERTY(double progress READ progress NOTIFY progressChanged FINAL)
+
 public:
     /// Interval in which progress is pulled from the worker thread and published via the KJob API.
     static constexpr int ProgressIntervalMs = 250;
@@ -55,11 +64,28 @@ public:
     {
         return mFiles;
     }
-    /// Number of files that were sent successfully so far.
-    [[nodiscard]] auto filesSent() const noexcept -> qsizetype
+    [[nodiscard]] auto fileCount() const noexcept -> int
     {
-        return mFilesSent;
+        return static_cast<int>(mFiles.size());
     }
+    /// Number of files that were sent successfully so far.
+    [[nodiscard]] auto filesSent() const noexcept -> int
+    {
+        return static_cast<int>(mFilesSent);
+    }
+    [[nodiscard]] auto currentFileName() const noexcept -> const QString &
+    {
+        return mCurrentFileName;
+    }
+    [[nodiscard]] auto progress() const -> double
+    {
+        const qulonglong total = totalAmount(KJob::Bytes);
+        return total > 0 ? static_cast<double>(processedAmount(KJob::Bytes)) / static_cast<double>(total) : 0.0;
+    }
+
+Q_SIGNALS:
+    /// Emitted when the file counter, the current file or the number of sent bytes changed.
+    void progressChanged();
 
 protected:
     auto doKill() -> bool override;
@@ -72,6 +98,7 @@ private:
     QString mPeerName;
     QStringList mFiles;
     QList<qint64> mFileSizes;
+    QString mCurrentFileName;
     qsizetype mFilesSent = 0;
     qsizetype mLastReportedFile = -1;
     bool mWorkerStarted = false;
