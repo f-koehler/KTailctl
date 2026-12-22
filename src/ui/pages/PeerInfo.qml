@@ -158,17 +158,57 @@ FormCard.FormCardPage {
         visible: page.taildropAvailable
         title: "Taildrop"
     }
-
-    FormCard.FormCard {
+    // Wraps the card so files can also be dropped onto it, e.g. from a file manager.
+    DropArea {
+        id: sendFilesDropArea
         visible: page.taildropAvailable
+        keys: ["text/uri-list"]
 
-        FormCard.FormButtonDelegate {
-            id: sendFiles
-            text: "Send files"
-            description: "Select files to send"
-            trailingLogo.source: "fileopen"
-            onClicked: sendFilesDialog.open()
+        Layout.fillWidth: true
+        implicitWidth: sendFilesCard.implicitWidth
+        implicitHeight: sendFilesCard.implicitHeight
+
+        // Sending copies files to the remote -> reject move-only sources
+        onEntered: drag => {
+            drag.accepted = (drag.supportedActions & Qt.CopyAction) !== 0;
         }
+
+        onDropped: drop => {
+            if (!drop.hasUrls) {
+                return;
+            }
+            drop.accept(Qt.CopyAction);
+            page.sendFileUrls(drop.urls);
+        }
+
+        FormCard.FormCard {
+            id: sendFilesCard
+            anchors.fill: parent
+
+            FormCard.FormButtonDelegate {
+                id: sendFiles
+                text: "Send files"
+                description: "Select files to send or drag&drop them here"
+                trailingLogo.source: "fileopen"
+                onClicked: sendFilesDialog.open()
+            }
+        }
+
+        // Visual feedback for drag&drop
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width, sendFilesCard.maximumWidth)
+            height: parent.height
+            radius: sendFilesCard.cardWidthRestricted ? Kirigami.Units.cornerRadius : 0
+            visible: sendFilesDropArea.containsDrag
+            color: Qt.alpha(Kirigami.Theme.highlightColor, 0.2)
+            border.width: 2
+            border.color: Kirigami.Theme.highlightColor
+        }
+    }
+
+    function sendFileUrls(urls: var): void {
+        KTailctl.Tailscale.taildropSender.sendFileUrls(page.peer.peerId, page.peer.hostName, urls);
     }
 
     FileDialog {
@@ -176,9 +216,7 @@ FormCard.FormCardPage {
         title: "Send files to " + (page.peer?.hostName ?? "")
         fileMode: FileDialog.OpenFiles
         parentWindow: page.Window.window
-        onAccepted: {
-            KTailctl.Tailscale.taildropSender.sendFileUrls(page.peer.peerId, page.peer.hostName, selectedFiles);
-        }
+        onAccepted: page.sendFileUrls(selectedFiles)
     }
 
     FormCard.FormHeader {
