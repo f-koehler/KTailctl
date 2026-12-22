@@ -1,6 +1,7 @@
 #ifndef KTAILCTL_TAILDROP_SENDER_HPP
 #define KTAILCTL_TAILDROP_SENDER_HPP
 
+#include <QAbstractListModel>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -10,13 +11,25 @@
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <qtmetamacros.h>
 
-class TaildropSendJob;
+#include "property_list_model.hpp"
+#include "taildrop_send_job.hpp"
+
+using TaildropJobModelBase = PropertyListModel<TaildropSendJob, PropertyListModelOwnership::External>;
+
+/// The currently running jobs for the UI, with the properties of TaildropSendJob as roles. Rows are removed once a job is finished.
+class TaildropJobModel : public TaildropJobModelBase
+{
+    Q_OBJECT
+    QML_ANONYMOUS
+public:
+    using TaildropJobModelBase::TaildropJobModelBase;
+};
 
 /**
  * Entry point for sending files via Taildrop.
  *
- * Creates and starts a TaildropSendJob per request, keeps track of the running jobs and notifies the user once a job finishes. The jobAdded()/jobFinished()
- * signals and jobs() are meant as the foundation for a future transfer overview in the UI.
+ * Creates and starts a TaildropSendJob per request, keeps track of the running jobs and notifies the user once a job finishes. The running jobs, including
+ * their progress, are available to the UI as jobModel().
  */
 class TaildropSender : public QObject
 {
@@ -25,6 +38,7 @@ class TaildropSender : public QObject
     QML_UNCREATABLE("Access the TaildropSender via Tailscale.taildropSender")
 
     Q_PROPERTY(int activeJobCount READ activeJobCount NOTIFY activeJobCountChanged)
+    Q_PROPERTY(TaildropJobModel *jobModel READ jobModel CONSTANT FINAL)
 
 public:
     explicit TaildropSender(QObject *parent = nullptr);
@@ -44,6 +58,10 @@ public:
     /// Currently running jobs, oldest first.
     [[nodiscard]] auto jobs() const -> QList<TaildropSendJob *>;
     [[nodiscard]] auto activeJobCount() const -> int;
+    [[nodiscard]] auto jobModel() const noexcept -> TaildropJobModel *
+    {
+        return mJobModel;
+    }
 
 Q_SIGNALS:
     void jobAdded(TaildropSendJob *job);
@@ -54,6 +72,7 @@ private:
     void onJobResult(TaildropSendJob *job);
 
     QList<QPointer<TaildropSendJob>> mJobs;
+    TaildropJobModel *mJobModel;
 };
 
 #endif // KTAILCTL_TAILDROP_SENDER_HPP

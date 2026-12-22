@@ -18,6 +18,7 @@
 
 TaildropSender::TaildropSender(QObject *parent)
     : QObject(parent)
+    , mJobModel(new TaildropJobModel(this))
 {
 }
 
@@ -39,7 +40,12 @@ auto TaildropSender::sendFiles(const QString &peerId, const QString &peerName, c
     connect(job, &KJob::result, this, [this, job]() -> void {
         onJobResult(job);
     });
+    // The model does not watch the job's properties, so let it know that the roles changed.
+    connect(job, &TaildropSendJob::progressChanged, this, [this, job]() -> void {
+        mJobModel->notifyItemChanged(job);
+    });
     mJobs.append(job);
+    mJobModel->addItem(job);
     Q_EMIT jobAdded(job);
     Q_EMIT activeJobCountChanged();
     job->start();
@@ -80,6 +86,8 @@ auto TaildropSender::activeJobCount() const -> int
 void TaildropSender::onJobResult(TaildropSendJob *job)
 {
     mJobs.removeAll(job);
+    // Do not wait for the job to delete itself, which happens later.
+    mJobModel->removeItem(mJobModel->indexOf(job));
     Q_EMIT jobFinished(job);
     Q_EMIT activeJobCountChanged();
 
