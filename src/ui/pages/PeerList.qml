@@ -65,9 +65,43 @@ Kirigami.ScrollablePage {
         property bool isOnline: false
         property string osName: ""
         property var peerTags: []
+        // Whether files can be sent to this peer via Taildrop, i.e. whether they can be dropped onto the row
+        property bool taildropAvailable: false
 
         highlighted: page.selectedId === peerId
         onClicked: page.showPeer(peerId)
+
+        // Allows to send files to the peer by dropping them onto its row, e.g. from a file manager.
+        DropArea {
+            id: dropArea
+            anchors.fill: parent
+            enabled: row.taildropAvailable
+            keys: ["text/uri-list"]
+
+            // Sending copies files to the remote -> reject move-only sources
+            onEntered: drag => {
+                drag.accepted = (drag.supportedActions & Qt.CopyAction) !== 0;
+            }
+
+            onDropped: drop => {
+                if (!drop.hasUrls) {
+                    return;
+                }
+                drop.accept(Qt.CopyAction);
+                KTailctl.Tailscale.taildropSender.sendFileUrls(row.peerId, row.hostLabel, drop.urls);
+            }
+
+            // Visual feedback for drag&drop
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.smallSpacing
+                radius: Kirigami.Units.cornerRadius
+                visible: dropArea.containsDrag
+                color: Qt.alpha(Kirigami.Theme.highlightColor, 0.2)
+                border.width: 2
+                border.color: Kirigami.Theme.highlightColor
+            }
+        }
 
         contentItem: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
@@ -287,12 +321,14 @@ Kirigami.ScrollablePage {
             required property string hostName
             required property string os
             required property list<string> tags
+            required property int taildropTargetStatus
 
             width: ListView.view.width
             hostLabel: hostName
             isOnline: online
             osName: os
             peerTags: tags
+            taildropAvailable: taildropTargetStatus === KTailctl.PeerStatus.Available || taildropTargetStatus === KTailctl.PeerStatus.Unknown
         }
 
         Kirigami.PlaceholderMessage {
