@@ -210,6 +210,8 @@ FormCard.FormCardPage {
                 delegate: FormCard.AbstractFormDelegate {
                     id: transfer
 
+                    // The TaildropSendJob itself, needed to cancel it
+                    required property var self
                     required property string currentFileName
                     required property int fileCount
                     required property int filesSent
@@ -218,31 +220,46 @@ FormCard.FormCardPage {
                     readonly property int percent: Math.round(progress * 100)
 
                     background: null
-                    contentItem: ColumnLayout {
-                        spacing: Kirigami.Units.smallSpacing
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
 
-                        RowLayout {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: Kirigami.Units.largeSpacing
+                            spacing: Kirigami.Units.smallSpacing
 
-                            Label {
+                            RowLayout {
                                 Layout.fillWidth: true
-                                text: transfer.currentFileName
-                                elide: Text.ElideMiddle
+                                spacing: Kirigami.Units.largeSpacing
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: transfer.currentFileName
+                                    elide: Text.ElideMiddle
+                                }
+
+                                Label {
+                                    // filesSent counts the finished files, the current one is the next
+                                    text: (transfer.fileCount > 1 ? "File " + Math.min(transfer.filesSent + 1, transfer.fileCount) + " of " + transfer.fileCount + " · " : "") + transfer.percent + "%"
+                                    color: Kirigami.Theme.disabledTextColor
+                                }
                             }
 
-                            Label {
-                                // filesSent counts the finished files, the current one is the next
-                                text: (transfer.fileCount > 1 ? "File " + Math.min(transfer.filesSent + 1, transfer.fileCount) + " of " + transfer.fileCount + " · " : "") + transfer.percent + "%"
-                                color: Kirigami.Theme.disabledTextColor
+                            ProgressBar {
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 1
+                                value: transfer.progress
                             }
                         }
 
-                        ProgressBar {
-                            Layout.fillWidth: true
-                            from: 0
-                            to: 1
-                            value: transfer.progress
+                        ToolButton {
+                            icon.name: "process-stop"
+                            text: "Cancel transfer"
+                            display: AbstractButton.IconOnly
+                            ToolTip.visible: hovered
+                            ToolTip.text: text
+                            ToolTip.delay: Kirigami.Units.toolTipDelay
+                            onClicked: transfer.self.cancel()
                         }
                     }
                 }

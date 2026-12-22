@@ -52,6 +52,10 @@ public:
 
     void start() override;
 
+    /// Cancels the transfer, for the UI. In contrast to kill(KJob::Quietly), which silently tears a job down, this still emits result() (with
+    /// KJob::KilledJobError), so that the TaildropSender notices that the job is gone. Does nothing if the job is already finished.
+    Q_INVOKABLE void cancel();
+
     [[nodiscard]] auto peerId() const noexcept -> const QString &
     {
         return mPeerId;
