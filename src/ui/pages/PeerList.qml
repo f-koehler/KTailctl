@@ -67,9 +67,34 @@ Kirigami.ScrollablePage {
         property var peerTags: []
         // Whether files can be sent to this peer via Taildrop, i.e. whether they can be dropped onto the row
         property bool taildropAvailable: false
+        // Whether files are being sent to this peer right now
+        readonly property bool transferring: runningTransfers.count > 0
 
         highlighted: page.selectedId === peerId
         onClicked: page.showPeer(peerId)
+
+        // The running transfers to this peer. Failed ones stay in the job model until they are dismissed, but they are not running anymore.
+        SortFilterProxyModel {
+            id: runningTransferModel
+            model: KTailctl.Tailscale.taildropSender.jobModel
+            filters: [
+                ValueFilter {
+                    roleName: "peerId"
+                    value: row.peerId
+                },
+                ValueFilter {
+                    roleName: "failed"
+                    value: false
+                }
+            ]
+        }
+
+        // Only there for its count, since SortFilterProxyModel has none. Without a delegate, a Repeater counts nothing.
+        Repeater {
+            id: runningTransfers
+            model: runningTransferModel
+            delegate: Item {}
+        }
 
         // Allows to send files to the peer by dropping them onto its row, e.g. from a file manager.
         DropArea {
@@ -119,6 +144,30 @@ Kirigami.ScrollablePage {
                     Layout.fillWidth: true
                     text: row.hostLabel
                     elide: Text.ElideRight
+                }
+
+                // Shown while files are being sent to this peer
+                Item {
+                    visible: row.transferring
+                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                    implicitHeight: Kirigami.Units.iconSizes.smallMedium
+
+                    // A BusyIndicator is a Control, which swallows mouse clicks, so the row would not be clickable on it. Disabled, it lets them through.
+                    QQC2.BusyIndicator {
+                        anchors.fill: parent
+                        running: row.transferring
+                        enabled: false
+                    }
+
+                    HoverHandler {
+                        id: busyHoverHandler
+                    }
+
+                    QQC2.ToolTip {
+                        visible: busyHoverHandler.hovered
+                        delay: Kirigami.Units.toolTipDelay
+                        text: "Sending files"
+                    }
                 }
 
                 Kirigami.Icon {
