@@ -5,7 +5,6 @@
 #include <QFileInfo>
 #include <QList>
 #include <QLoggingCategory>
-#include <QMessageLogger>
 #include <QObject>
 #include <QString>
 #include <QStringList>

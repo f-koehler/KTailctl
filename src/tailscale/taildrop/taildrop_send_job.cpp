@@ -4,7 +4,6 @@
 #include <QDebug>
 #include <QFileInfo>
 #include <QLoggingCategory>
-#include <QMessageLogger>
 #include <QPair>
 #include <QString>
 #include <QStringList>
@@ -17,7 +16,6 @@
 #include <memory>
 #include <mutex>
 #include <numeric>
-#include <qfileinfo.h>
 #include <qtmetamacros.h>
 #include <qtypes.h>
 #include <ranges>
