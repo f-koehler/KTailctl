@@ -1,11 +1,26 @@
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QSignalSpy>
 #include <QTest>
 
+#include "property_list_model.hpp"
 #include "tailscale/status/peer_status.hpp"
 
 namespace
 {
+
+using TaildropTarget = PeerStatus::TaildropTargetStatus;
+
+// The Go daemon reports the TaildropTarget as a number.
+auto taildropTargetJson(int code) -> QJsonObject
+{
+    return QJsonObject{{QStringLiteral("TaildropTarget"), code}};
+}
+
+auto taildropTargetJson(TaildropTarget status) -> QJsonObject
+{
+    return taildropTargetJson(static_cast<int>(status));
+}
 
 class TestPeerStatus : public QObject
 {
@@ -236,6 +251,91 @@ private Q_SLOTS:
         QCOMPARE(peer.mullvadNode(), false);
         QCOMPARE(peer.receivedBytes(), static_cast<qint64>(0));
         QCOMPARE(peer.location(), nullptr);
+    }
+
+    static void taildropAvailableFollowsTargetStatus_data()
+    {
+        QTest::addColumn<int>("taildropTarget");
+        QTest::addColumn<bool>("available");
+
+        // Peers reporting Unknown are treated as potential targets, since older daemons do not report the status at all.
+        QTest::newRow("Unknown") << static_cast<int>(TaildropTarget::Unknown) << true;
+        QTest::newRow("Available") << static_cast<int>(TaildropTarget::Available) << true;
+        QTest::newRow("NoNetmapAvailable") << static_cast<int>(TaildropTarget::NoNetmapAvailable) << false;
+        QTest::newRow("IpnStateNotRunning") << static_cast<int>(TaildropTarget::IpnStateNotRunning) << false;
+        QTest::newRow("MissingCapability") << static_cast<int>(TaildropTarget::MissingCapability) << false;
+        QTest::newRow("Offline") << static_cast<int>(TaildropTarget::Offline) << false;
+        QTest::newRow("NoPeerInfo") << static_cast<int>(TaildropTarget::NoPeerInfo) << false;
+        QTest::newRow("UnsupportedOs") << static_cast<int>(TaildropTarget::UnsupportedOs) << false;
+        QTest::newRow("NoPeerApi") << static_cast<int>(TaildropTarget::NoPeerApi) << false;
+        QTest::newRow("OwnedByOtherUser") << static_cast<int>(TaildropTarget::OwnedByOtherUser) << false;
+        // Codes this version does not know about (e.g. added by a newer daemon) fall back to Unknown
+        QTest::newRow("unknown code above the range") << static_cast<int>(TaildropTarget::OwnedByOtherUser) + 1 << true;
+        QTest::newRow("negative code") << -1 << true;
+    }
+
+    static void taildropAvailableFollowsTargetStatus()
+    {
+        QFETCH(const int, taildropTarget);
+        QFETCH(const bool, available);
+
+        QJsonObject json = taildropTargetJson(taildropTarget);
+        PeerStatus peer;
+        peer.updateFromJson(json);
+
+        QCOMPARE(peer.taildropAvailable(), available);
+        // also reachable through the property system, which is what QML and the models use
+        QCOMPARE(peer.property("taildropAvailable").toBool(), available);
+    }
+
+    static void taildropAvailableWithoutReportedStatus()
+    {
+        // Older daemons do not report the status at all
+        QJsonObject json{{QStringLiteral("HostName"), QStringLiteral("old-daemon")}};
+        PeerStatus peer;
+        peer.updateFromJson(json);
+
+        QCOMPARE(peer.taildropTargetStatus(), TaildropTarget::Unknown);
+        QCOMPARE(peer.taildropAvailable(), true);
+    }
+
+    static void taildropAvailableNotifiesOnChange()
+    {
+        PeerStatus peer;
+        QJsonObject available = taildropTargetJson(TaildropTarget::Available);
+        peer.updateFromJson(available);
+        QVERIFY(peer.taildropAvailable());
+
+        const QSignalSpy spy(&peer, &PeerStatus::taildropTargetStatusChanged);
+
+        QJsonObject offline = taildropTargetJson(TaildropTarget::Offline);
+        peer.updateFromJson(offline);
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(!peer.taildropAvailable());
+
+        QJsonObject availableAgain = taildropTargetJson(TaildropTarget::Available);
+        peer.updateFromJson(availableAgain);
+        QCOMPARE(spy.count(), 2);
+        QVERIFY(peer.taildropAvailable());
+    }
+
+    static void taildropAvailableIsExposedAsModelRole()
+    {
+        // The peer list and the tray menu read the value through the role of the peer model, the tray menu looks it up by name.
+        PeerStatus peer;
+        PropertyListModel<PeerStatus, PropertyListModelOwnership::External> model;
+        QJsonObject offline = taildropTargetJson(TaildropTarget::Offline);
+        peer.updateFromJson(offline);
+        model.addItem(&peer);
+
+        const int role = model.roleIndexForProperty("taildropAvailable");
+        QVERIFY(role != -1);
+        QCOMPARE(model.data(model.index(0), role).toBool(), false);
+
+        QJsonObject available = taildropTargetJson(TaildropTarget::Available);
+        peer.updateFromJson(available);
+        model.notifyItemChanged(&peer);
+        QCOMPARE(model.data(model.index(0), role).toBool(), true);
     }
 };
 

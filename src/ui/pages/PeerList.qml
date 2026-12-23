@@ -370,14 +370,13 @@ Kirigami.ScrollablePage {
             required property string hostName
             required property string os
             required property list<string> tags
-            required property int taildropTargetStatus
+            required taildropAvailable
 
             width: ListView.view.width
             hostLabel: hostName
             isOnline: online
             osName: os
             peerTags: tags
-            taildropAvailable: taildropTargetStatus === KTailctl.PeerStatus.Available || taildropTargetStatus === KTailctl.PeerStatus.Unknown
         }
 
         Kirigami.PlaceholderMessage {
