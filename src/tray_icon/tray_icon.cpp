@@ -127,8 +127,7 @@ void TrayIcon::updateTooltip()
         }
     }
 
-    const int activeTransfers = mTailscale->taildropSender()->activeJobCount();
-    if (activeTransfers > 0) {
+    if (const int activeTransfers = mTailscale->taildropSender()->activeJobCount(); activeTransfers > 0) {
         tooltip << (activeTransfers == 1 ? tr("Sending files: 1 transfer") : tr("Sending files: %1 transfers").arg(activeTransfers));
     }
 
