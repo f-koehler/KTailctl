@@ -15,9 +15,7 @@
 
 # Pinned separately from the FROM line (rather than e.g. ubuntu:latest) so
 # Dependabot can bump it, and so it's a one-line change once KDE Neon
-# publishes packages for a newer codename. Can't go past 24.04 (noble) yet:
-# archive.neon.kde.org/user has no dists/ for 26.04's "resolute" codename.
-ARG UBUNTU_VERSION=24.04
+ARG UBUNTU_VERSION=26.04
 FROM docker.io/library/ubuntu:${UBUNTU_VERSION}
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -61,7 +59,7 @@ RUN ./scripts/ci/apt-add-kitware-repo.sh \
         "clang-tidy-${LLVM_VERSION}" \
         clang-tools \
         clazy \
-        libpcre3-dev \
+        libpcre2-dev \
     && ./scripts/ci/build-cppcheck.sh \
     && ./scripts/ci/build-iwyu.sh \
     && rm -rf /tmp/cppcheck /tmp/iwyu /var/lib/apt/lists/* \
