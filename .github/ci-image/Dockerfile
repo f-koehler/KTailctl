@@ -23,7 +23,7 @@ FROM docker.io/library/ubuntu:${UBUNTU_VERSION}
 ENV DEBIAN_FRONTEND=noninteractive
 # Picked up by scripts/ci/apt-add-llvm-repo.sh, build-cppcheck.sh and
 # build-iwyu.sh below (each defaults to the same values if unset).
-ENV LLVM_VERSION=22
+ENV LLVM_VERSION=23
 ENV CPPCHECK_VERSION=2.23.0
 
 # Tools the setup scripts below need: wget/gnupg for the repo signing keys,

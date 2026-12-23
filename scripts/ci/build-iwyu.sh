@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euf -o pipefail
 
-LLVM_VERSION="${LLVM_VERSION:-22}"
+LLVM_VERSION="${LLVM_VERSION:-23}"
 
 sudo apt-get install -yq \
 	"clang-${LLVM_VERSION}" \
