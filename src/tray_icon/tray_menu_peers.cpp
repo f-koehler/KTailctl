@@ -84,7 +84,7 @@ void TrayMenuPeers::rebuildMenu()
         QString dnsName;
         QStringList addresses;
         QString id;
-        bool canReceiveFiles;
+        bool canReceiveFiles = false;
     };
     QList<Entry> entries;
     QString signature;
