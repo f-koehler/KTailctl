@@ -2,7 +2,7 @@
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTest>
-#include <type_traits>
+#include <utility>
 
 #include "property_list_model.hpp"
 #include "tailscale/status/peer_status.hpp"
@@ -21,7 +21,7 @@ auto taildropTargetJson(int code) -> QJsonObject
 // The code of a status as sent by the daemon. It is widened to int, so that codes outside of the enum's range can be represented as well.
 constexpr auto taildropTargetCode(TaildropTarget status) -> int
 {
-    return static_cast<std::underlying_type_t<TaildropTarget>>(status);
+    return std::to_underlying(status);
 }
 
 auto taildropTargetJson(TaildropTarget status) -> QJsonObject
@@ -262,7 +262,7 @@ private Q_SLOTS:
 
     static void taildropAvailableFollowsTargetStatus_data()
     {
-        using enum PeerStatus::TaildropTargetStatus;
+        using enum TaildropTarget;
 
         // The column is an int rather than the enum's underlying type, so that codes outside of the enum's range can be tested as well.
         QTest::addColumn<int>("taildropTarget");
@@ -311,19 +311,21 @@ private Q_SLOTS:
 
     static void taildropAvailableNotifiesOnChange()
     {
+        using enum TaildropTarget;
+
         PeerStatus peer;
-        QJsonObject available = taildropTargetJson(TaildropTarget::Available);
+        QJsonObject available = taildropTargetJson(Available);
         peer.updateFromJson(available);
         QVERIFY(peer.taildropAvailable());
 
         const QSignalSpy spy(&peer, &PeerStatus::taildropTargetStatusChanged);
 
-        QJsonObject offline = taildropTargetJson(TaildropTarget::Offline);
+        QJsonObject offline = taildropTargetJson(Offline);
         peer.updateFromJson(offline);
         QCOMPARE(spy.count(), 1);
         QVERIFY(!peer.taildropAvailable());
 
-        QJsonObject availableAgain = taildropTargetJson(TaildropTarget::Available);
+        QJsonObject availableAgain = taildropTargetJson(Available);
         peer.updateFromJson(availableAgain);
         QCOMPARE(spy.count(), 2);
         QVERIFY(peer.taildropAvailable());
