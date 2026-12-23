@@ -20,7 +20,7 @@ FormCard.FormCardPage {
     readonly property string pingAddress: (peer?.tailscaleIps?.length ?? 0) > 0 ? peer.tailscaleIps[0] : ""
     readonly property bool pingAvailable: !isSelf && pingAddress !== ""
     // Whether files can be sent to this peer via Taildrop
-    readonly property bool taildropAvailable: !isSelf && (peer?.taildropTargetStatus === KTailctl.PeerStatus.Available || peer?.taildropTargetStatus === KTailctl.PeerStatus.Unknown)
+    readonly property bool taildropAvailable: !isSelf && (peer?.taildropAvailable ?? false)
     readonly property bool taildropVisible: taildropAvailable || transferRepeater.count > 0
     // Lazily created, cached per-address Pinger (see Tailscale::pinger).
     readonly property var pinger: pingAvailable ? KTailctl.Tailscale.pinger(pingAddress) : null

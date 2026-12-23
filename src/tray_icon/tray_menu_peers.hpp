@@ -22,7 +22,7 @@ class TrayMenuPeers : public QMenu
     const int mRoleIndexTailscaleIps = -1;
     const int mRoleIndexOs = -1;
     const int mRoleIndexId = -1;
-    const int mRoleIndexTaildropTargetStatus = -1;
+    const int mRoleIndexTaildropAvailable = -1;
 
 public:
     explicit TrayMenuPeers(Tailscale *tailscale, QWidget *parent = nullptr);

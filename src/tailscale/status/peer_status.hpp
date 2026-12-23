@@ -66,6 +66,8 @@ public:
     Q_PROPERTY(QStringList peerApiUrls READ peerApiUrls BINDABLE bindablePeerApiUrls NOTIFY peerApiUrlsChanged FINAL)
     Q_PROPERTY(
         TaildropTargetStatus taildropTargetStatus READ taildropTargetStatus BINDABLE bindableTaildropTargetStatus NOTIFY taildropTargetStatusChanged FINAL)
+    /// Whether files can be sent to this peer via Taildrop, derived from taildropTargetStatus.
+    Q_PROPERTY(bool taildropAvailable READ taildropAvailable NOTIFY taildropTargetStatusChanged FINAL)
     Q_PROPERTY(QString noFileSharingReason READ noFileSharingReason BINDABLE bindableNoFileSharingReason NOTIFY noFileSharingReasonChanged FINAL)
     Q_PROPERTY(QStringList sshHostKeys READ sshHostKeys BINDABLE bindableSshHostKeys NOTIFY sshHostKeysChanged FINAL)
     Q_PROPERTY(bool shareeNode READ shareeNode BINDABLE bindableShareeNode NOTIFY shareeNodeChanged FINAL)
@@ -228,6 +230,14 @@ public:
     [[nodiscard]] auto taildropTargetStatus() const noexcept -> TaildropTargetStatus
     {
         return mTaildropTargetStatus;
+    }
+
+    // Peers reporting Unknown are treated as potential targets, since older daemons do not report the status at all; sending to them fails with a proper
+    // error.
+    [[nodiscard]] auto taildropAvailable() const noexcept -> bool
+    {
+        const TaildropTargetStatus status = mTaildropTargetStatus;
+        return status == TaildropTargetStatus::Available || status == TaildropTargetStatus::Unknown;
     }
 
     [[nodiscard]] auto noFileSharingReason() const noexcept -> const QString &
