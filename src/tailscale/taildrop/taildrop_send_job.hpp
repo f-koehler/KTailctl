@@ -116,7 +116,7 @@ protected:
 
 private:
     void updateProgress();
-    void onWorkerFinished(qsizetype filesSent, const QString &errorMessage);
+    void onWorkerFinished(qsizetype numFilesSent, const QString &errorMsg);
 
     QString mPeerId;
     QString mPeerName;

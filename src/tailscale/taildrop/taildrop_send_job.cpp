@@ -17,8 +17,10 @@
 #include <memory>
 #include <mutex>
 #include <numeric>
+#include <qfileinfo.h>
 #include <qtmetamacros.h>
 #include <qtypes.h>
+#include <ranges>
 #include <utility>
 
 #include "logging_taildrop.hpp"
@@ -143,10 +145,9 @@ void TaildropSendJob::start()
         return;
     }
 
-    mFileSizes.reserve(mFiles.size());
-    for (const QString &file : std::as_const(mFiles)) {
-        mFileSizes.append(QFileInfo(file).size());
-    }
+    mFileSizes = std::ranges::to<QList<qint64>>(mFiles | std::views::transform([](const QString &file) {
+                                                    return QFileInfo(file).size();
+                                                }));
     setTotalAmount(KJob::Files, static_cast<qulonglong>(mFiles.size()));
     setTotalAmount(KJob::Bytes, static_cast<qulonglong>(std::accumulate(mFileSizes.cbegin(), mFileSizes.cend(), qint64{0})));
     Q_EMIT description(this, tr("Sending files via Taildrop"), qMakePair(tr("To"), mPeerName));
@@ -217,7 +218,7 @@ void TaildropSendJob::updateProgress()
     }
 }
 
-void TaildropSendJob::onWorkerFinished(qsizetype filesSent, const QString &errorMessage)
+void TaildropSendJob::onWorkerFinished(qsizetype numFilesSent, const QString &errorMsg)
 {
     // A cancelled job is already finished and its outcome reported, the worker only winds down afterwards. That must not turn into a failure on top.
     if (isFinished()) {
@@ -226,17 +227,17 @@ void TaildropSendJob::onWorkerFinished(qsizetype filesSent, const QString &error
     mProgressTimer->stop();
     updateProgress();
 
-    if (!errorMessage.isEmpty()) {
-        const QString file = filesSent < mFiles.size() ? QFileInfo(mFiles.at(filesSent)).fileName() : QString();
-        qCWarning(Logging::Taildrop) << "Failed to send" << file << "to" << mPeerName << ":" << errorMessage;
+    if (!errorMsg.isEmpty()) {
+        const QString file = numFilesSent < mFiles.size() ? QFileInfo(mFiles.at(numFilesSent)).fileName() : QString();
+        qCWarning(Logging::Taildrop) << "Failed to send" << file << "to" << mPeerName << ":" << errorMsg;
         setError(KJob::UserDefinedError);
-        setErrorText(tr("Failed to send %1 to %2: %3").arg(file, mPeerName, errorMessage));
-        mErrorMessage = errorMessage;
+        setErrorText(tr("Failed to send %1 to %2: %3").arg(file, mPeerName, errorMsg));
+        mErrorMessage = errorMsg;
         // Outlive result(), so that the UI can keep showing the failure until the job is dismissed.
         setAutoDelete(false);
         Q_EMIT failedChanged();
     } else {
-        qCInfo(Logging::Taildrop) << "Sent" << filesSent << "file(s) to" << mPeerName;
+        qCInfo(Logging::Taildrop) << "Sent" << numFilesSent << "file(s) to" << mPeerName;
     }
     emitResult();
 }
