@@ -10,9 +10,9 @@
 #include <QString>
 #include <QStringList>
 #include <QtQmlIntegration/qqmlintegration.h>
+#include <cstdint>
 #include <qtmetamacros.h>
 #include <qtypes.h>
-#include <stdint.h>
 
 #include "client_version.hpp"
 #include "exit_node_status.hpp"

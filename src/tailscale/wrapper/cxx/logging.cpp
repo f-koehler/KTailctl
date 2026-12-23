@@ -1,7 +1,6 @@
 #include "logging.h"
 
 #include <QLoggingCategory>
-#include <QMessageLogger>
 
 #include "logging_tailscale_wrapper.hpp"
 
