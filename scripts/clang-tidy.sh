@@ -18,7 +18,14 @@ done
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-for cmd in run-clang-tidy-22 run-clang-tidy-21; do
+candidates=()
+if [[ -n "${LLVM_VERSION:-}" ]]; then
+	candidates+=("run-clang-tidy-${LLVM_VERSION}")
+fi
+mapfile -t versioned < <(compgen -c run-clang-tidy- | grep -E '^run-clang-tidy-[0-9]+$' | sort -u -t- -k4 -rn || true)
+candidates+=("${versioned[@]}" run-clang-tidy)
+
+for cmd in "${candidates[@]}"; do
 	if command -v "${cmd}" >/dev/null 2>&1; then
 		exec "${cmd}" -p "${BUILD_DIR}" "$@" "^${SOURCE_DIR}/src/"
 	fi

@@ -24,6 +24,16 @@ if(KTAILCTL_ENABLE_ASAN OR KTAILCTL_ENABLE_UBSAN)
     OUTPUT_STRIP_TRAILING_WHITESPACE
     RESULT_VARIABLE _clang_rt_result)
   if(_clang_rt_result OR NOT _clang_rt_lib_dir OR NOT EXISTS "${_clang_rt_lib_dir}")
+    execute_process(
+      COMMAND ${CMAKE_CXX_COMPILER} --print-resource-dir
+      OUTPUT_VARIABLE _clang_resource_dir
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+      RESULT_VARIABLE _clang_resource_result)
+    if(NOT _clang_resource_result AND _clang_resource_dir)
+      set(_clang_rt_lib_dir "${_clang_resource_dir}/lib/linux")
+    endif()
+  endif()
+  if(NOT _clang_rt_lib_dir OR NOT EXISTS "${_clang_rt_lib_dir}")
     message(
       FATAL_ERROR
         "Could not locate the shared clang sanitizer runtime. "
