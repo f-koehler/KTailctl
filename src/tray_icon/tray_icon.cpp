@@ -13,6 +13,7 @@
 #include "ktailctl_config.h"
 #include "peer_status.hpp"
 #include "status.hpp"
+#include "taildrop/taildrop_sender.hpp"
 #include "tailscale.hpp"
 #include "tray_icon/tray_menu_accounts.hpp"
 #include "tray_icon/tray_menu_exit_nodes.hpp"
@@ -81,6 +82,7 @@ TrayIcon::TrayIcon(Tailscale *tailscale, QObject *parent)
 
     connect(mTailscale->status(), &Status::backendStateChanged, this, &TrayIcon::updateTooltip);
     connect(mTailscale->status(), &Status::exitNodeStatusChanged, this, &TrayIcon::updateTooltip);
+    connect(mTailscale->taildropSender(), &TaildropSender::activeJobCountChanged, this, &TrayIcon::updateTooltip);
 
     updateIcon();
     updateTooltip();
@@ -123,6 +125,11 @@ void TrayIcon::updateTooltip()
         if (exitNode != nullptr && !exitNode->dnsName().isEmpty()) {
             tooltip << QStringLiteral("Exit node: %1").arg(exitNode->dnsName());
         }
+    }
+
+    const int activeTransfers = mTailscale->taildropSender()->activeJobCount();
+    if (activeTransfers > 0) {
+        tooltip << (activeTransfers == 1 ? tr("Sending files: 1 transfer") : tr("Sending files: %1 transfers").arg(activeTransfers));
     }
 
     setToolTip(tooltip.join(QLatin1Char('\n')));
