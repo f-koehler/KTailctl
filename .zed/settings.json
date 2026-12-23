@@ -1,0 +1,13 @@
+{
+    "lsp": {
+        "qmljs": {
+            "binary": {
+                "path": "qmlls",
+                "arguments": [
+                    "-b",
+                    "build"
+                ]
+            }
+        }
+    }
+}
