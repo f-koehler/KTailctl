@@ -5,7 +5,7 @@
 #include <QMetaObject>
 #include <QObject>
 
-ConfigAutoSave::ConfigAutoSave(Config *config, QObject *parent)
+ConfigAutoSave::ConfigAutoSave(const Config *config, QObject *parent)
     : QObject(parent)
 {
     const QMetaObject *metaObj = config->metaObject();

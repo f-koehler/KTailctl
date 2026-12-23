@@ -99,12 +99,12 @@ auto StringFilter::inverted() const -> bool
     return m_inverted;
 }
 
-void StringFilter::setInverted(bool inverted)
+void StringFilter::setInverted(bool value)
 {
-    if (m_inverted == inverted) {
+    if (m_inverted == value) {
         return;
     }
-    m_inverted = inverted;
+    m_inverted = value;
     beginFilterChange();
     endFilterChange();
     Q_EMIT invertedChanged();

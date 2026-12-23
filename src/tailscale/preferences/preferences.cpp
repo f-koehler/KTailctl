@@ -100,10 +100,10 @@ void Preferences::updateFromJson(QJsonObject &json)
     mRelayServerStaticEndpoints = json.take(QStringLiteral("RelayServerStaticEndpoints")).toVariant().toStringList();
 }
 
-void Preferences::setExitNodeID(const QString &exitNodeId)
+void Preferences::setExitNodeID(const QString &value)
 {
-    if (!exitNodeId.isEmpty()) {
-        Config::setLastUsedExitNode(exitNodeId);
+    if (!value.isEmpty()) {
+        Config::setLastUsedExitNode(value);
     }
-    _set_preference(QStringLiteral("ExitNodeID"), exitNodeId);
+    _set_preference(QStringLiteral("ExitNodeID"), value);
 }

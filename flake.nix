@@ -59,6 +59,7 @@
               pkgs.gdb
               pkgs.golangci-lint
               pkgs.pre-commit
+              pkgs.cppcheck
               kf.qtdeclarative
             ];
 

@@ -232,7 +232,7 @@ public:
         return mRelayServerStaticEndpoints;
     }
 
-    void setExitNodeID(const QString &exitNodeId);
+    void setExitNodeID(const QString &value);
 
     void setRouteAll(const bool value) const
     {
