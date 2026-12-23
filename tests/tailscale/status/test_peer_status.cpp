@@ -2,6 +2,7 @@
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTest>
+#include <type_traits>
 
 #include "property_list_model.hpp"
 #include "tailscale/status/peer_status.hpp"
@@ -17,9 +18,15 @@ auto taildropTargetJson(int code) -> QJsonObject
     return QJsonObject{{QStringLiteral("TaildropTarget"), code}};
 }
 
+// The code of a status as sent by the daemon. It is widened to int, so that codes outside of the enum's range can be represented as well.
+constexpr auto taildropTargetCode(TaildropTarget status) -> int
+{
+    return static_cast<std::underlying_type_t<TaildropTarget>>(status);
+}
+
 auto taildropTargetJson(TaildropTarget status) -> QJsonObject
 {
-    return taildropTargetJson(static_cast<int>(status));
+    return taildropTargetJson(taildropTargetCode(status));
 }
 
 class TestPeerStatus : public QObject
@@ -255,22 +262,25 @@ private Q_SLOTS:
 
     static void taildropAvailableFollowsTargetStatus_data()
     {
+        using enum PeerStatus::TaildropTargetStatus;
+
+        // The column is an int rather than the enum's underlying type, so that codes outside of the enum's range can be tested as well.
         QTest::addColumn<int>("taildropTarget");
         QTest::addColumn<bool>("available");
 
         // Peers reporting Unknown are treated as potential targets, since older daemons do not report the status at all.
-        QTest::newRow("Unknown") << static_cast<int>(TaildropTarget::Unknown) << true;
-        QTest::newRow("Available") << static_cast<int>(TaildropTarget::Available) << true;
-        QTest::newRow("NoNetmapAvailable") << static_cast<int>(TaildropTarget::NoNetmapAvailable) << false;
-        QTest::newRow("IpnStateNotRunning") << static_cast<int>(TaildropTarget::IpnStateNotRunning) << false;
-        QTest::newRow("MissingCapability") << static_cast<int>(TaildropTarget::MissingCapability) << false;
-        QTest::newRow("Offline") << static_cast<int>(TaildropTarget::Offline) << false;
-        QTest::newRow("NoPeerInfo") << static_cast<int>(TaildropTarget::NoPeerInfo) << false;
-        QTest::newRow("UnsupportedOs") << static_cast<int>(TaildropTarget::UnsupportedOs) << false;
-        QTest::newRow("NoPeerApi") << static_cast<int>(TaildropTarget::NoPeerApi) << false;
-        QTest::newRow("OwnedByOtherUser") << static_cast<int>(TaildropTarget::OwnedByOtherUser) << false;
+        QTest::newRow("Unknown") << taildropTargetCode(Unknown) << true;
+        QTest::newRow("Available") << taildropTargetCode(Available) << true;
+        QTest::newRow("NoNetmapAvailable") << taildropTargetCode(NoNetmapAvailable) << false;
+        QTest::newRow("IpnStateNotRunning") << taildropTargetCode(IpnStateNotRunning) << false;
+        QTest::newRow("MissingCapability") << taildropTargetCode(MissingCapability) << false;
+        QTest::newRow("Offline") << taildropTargetCode(Offline) << false;
+        QTest::newRow("NoPeerInfo") << taildropTargetCode(NoPeerInfo) << false;
+        QTest::newRow("UnsupportedOs") << taildropTargetCode(UnsupportedOs) << false;
+        QTest::newRow("NoPeerApi") << taildropTargetCode(NoPeerApi) << false;
+        QTest::newRow("OwnedByOtherUser") << taildropTargetCode(OwnedByOtherUser) << false;
         // Codes this version does not know about (e.g. added by a newer daemon) fall back to Unknown
-        QTest::newRow("unknown code above the range") << static_cast<int>(TaildropTarget::OwnedByOtherUser) + 1 << true;
+        QTest::newRow("unknown code above the range") << taildropTargetCode(OwnedByOtherUser) + 1 << true;
         QTest::newRow("negative code") << -1 << true;
     }
 
