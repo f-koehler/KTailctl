@@ -9,7 +9,6 @@
 #include <QJsonValue>
 #include <QLoggingCategory>
 #include <QMap>
-#include <QMessageLogger>
 #include <QMutexLocker>
 #include <QTimer>
 #include <QVariantMap>

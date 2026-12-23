@@ -9,7 +9,6 @@
 #include <QKeyValueIterator>
 #include <QLoggingCategory>
 #include <QMap>
-#include <QMessageLogger>
 #include <QMutexLocker>
 #include <QSet>
 #include <QStringLiteral>

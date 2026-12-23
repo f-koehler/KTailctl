@@ -3,7 +3,6 @@
 
 #include <QAbstractItemModel>
 #include <QLoggingCategory>
-#include <QMessageLogger>
 #include <QObject>
 #include <QSortFilterProxyModel>
 #include <Qt>

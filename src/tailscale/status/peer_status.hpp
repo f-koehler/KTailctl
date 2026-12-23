@@ -9,9 +9,9 @@
 #include <QString>
 #include <QStringList>
 #include <QtQmlIntegration/qqmlintegration.h>
+#include <cstdint>
 #include <qtmetamacros.h>
 #include <qtypes.h>
-#include <stdint.h>
 
 #include "location.hpp"
 
