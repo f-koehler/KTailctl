@@ -5,6 +5,7 @@
 #include <QStringLiteral>
 #include <QVariant>
 #include <Qt>
+#include <ranges>
 
 #include "location.hpp"
 
@@ -22,12 +23,12 @@ void PeerStatus::updateFromJson(QJsonObject &json)
     mTailscaleIps = json.take(QStringLiteral("TailscaleIPs")).toVariant().toStringList();
     mAllowedIps = json.take(QStringLiteral("AllowedIPs")).toVariant().toStringList();
     const auto rawTags = json.take(QStringLiteral("Tags")).toVariant().toStringList();
-    QStringList strippedTags;
-    strippedTags.reserve(rawTags.size());
-    for (const QString &tag : rawTags) {
-        strippedTags.append(tag.startsWith(tagPrefix) ? tag.sliced(tagPrefix.size()) : tag);
-    }
-    mTags = strippedTags;
+    mTags = std::ranges::to<QStringList>(rawTags | std::views::transform([](const QString &tag) {
+                                             if (tag.startsWith(tagPrefix)) {
+                                                 return tag.sliced(tagPrefix.size());
+                                             }
+                                             return tag;
+                                         }));
     mMullvadNode = mTags.value().contains(QStringLiteral("mullvad-exit-node"));
     mPrimaryRoutes = json.take(QStringLiteral("PrimaryRoutes")).toVariant().toStringList();
     mAddresses = json.take(QStringLiteral("Addresses")).toVariant().toStringList();

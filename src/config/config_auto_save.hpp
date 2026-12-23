@@ -10,7 +10,7 @@ class ConfigAutoSave : public QObject
     Q_OBJECT
 
 public:
-    explicit ConfigAutoSave(Config *config, QObject *parent = nullptr);
+    explicit ConfigAutoSave(const Config *config, QObject *parent = nullptr);
     Q_SLOT static void save();
 };
 

@@ -138,14 +138,16 @@ auto main(int argc, char *argv[]) -> int
     }
 
     auto *window = dynamic_cast<QQuickWindow *>(engine->rootObjects().constFirst());
+    if (window == nullptr) {
+        qCCritical(Logging::TailscaleMain) << "The root object of the QML module is not a window";
+        return -1;
+    }
 
     // honor the "Start minimized" setting on startup
-    if (window != nullptr) {
-        if (Config::startMinimized()) {
-            window->hide();
-        } else {
-            window->show();
-        }
+    if (Config::startMinimized()) {
+        window->hide();
+    } else {
+        window->show();
     }
 
     // left-clicking the tray icon toggles the window, middle-clicking toggles tailscale
@@ -155,9 +157,6 @@ auto main(int argc, char *argv[]) -> int
         switch (reason) {
         case QSystemTrayIcon::ActivationReason::Trigger:
         case QSystemTrayIcon::ActivationReason::DoubleClick:
-            if (window == nullptr) {
-                return;
-            }
             if (window->isVisible()) {
                 window->hide();
             } else {
@@ -178,9 +177,6 @@ auto main(int argc, char *argv[]) -> int
 
     // re-launching the unique instance should reveal and focus the window
     QObject::connect(&service, &KDBusService::activateRequested, window, [window](const QStringList &, const QString &) {
-        if (window == nullptr) {
-            return;
-        }
         window->show();
         KWindowSystem::updateStartupId(window);
         window->raise();

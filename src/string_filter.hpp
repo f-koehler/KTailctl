@@ -36,7 +36,7 @@ public:
     void setFilterString(const QString &str);
 
     [[nodiscard]] auto inverted() const -> bool;
-    void setInverted(bool inverted);
+    void setInverted(bool value);
 
 protected:
     [[nodiscard]] auto filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const -> bool override;
