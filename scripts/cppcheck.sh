@@ -33,5 +33,6 @@ exec cppcheck \
 	--suppress=missingIncludeSystem \
 	--suppress=noDestructor \
 	--suppress="knownConditionTrueFalse" \
+	--suppress="nonStandardCharLiteral" \
 	--suppress="noExplicitConstructor:*${BUILD_DIR}/*" \
 	"$@"

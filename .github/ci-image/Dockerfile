@@ -24,7 +24,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Picked up by scripts/ci/apt-add-llvm-repo.sh, build-cppcheck.sh and
 # build-iwyu.sh below (each defaults to the same values if unset).
 ENV LLVM_VERSION=22
-ENV CPPCHECK_VERSION=2.20.0
+ENV CPPCHECK_VERSION=2.23.0
 
 # Tools the setup scripts below need: wget/gnupg for the repo signing keys,
 # lsb-release for `lsb_release -c -s`, git for cloning cppcheck/iwyu, sudo
