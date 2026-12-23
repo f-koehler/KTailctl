@@ -93,7 +93,7 @@ repos:
         additional_dependencies:
           - "mvdan.cc/sh/v3/cmd/shfmt@v3.15.0"
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.7
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix]
