@@ -114,6 +114,16 @@ nix develop
 
 Go modules are fetched by the `go` command; if `go.mod` requires a newer Go than your nixpkgs provides, the shell sets `GOTOOLCHAIN=auto` so the right toolchain is downloaded automatically.
 
+The flake also provides commands that run KTailctl with a fixed KDE theme, e.g. for taking screenshots (Flathub asks for stock Breeze in light mode) or for checking how the app looks in a given theme:
+
+```shell
+nix run .#theme-breeze-light    # runs ./build/bin/ktailctl
+nix run .#theme-breeze-dark
+nix run .#theme-breeze-light -- ./build/bin/ktailctl --help    # run any other command
+```
+
+Widget style, icons, color scheme and fonts all come from nixpkgs and nothing is read from your own setup. The program gets empty XDG directories (so its settings are not shared with your regular KTailctl) and its own D-Bus session, so it can run next to a regular instance, but it also has no tray or notification daemon. The window decoration (title bar, shadow) is drawn by your compositor and is not covered. To try another theme, add an entry to `themesFor` in `flake.nix`.
+
 ### Compile
 
 1. Configure with CMake:
