@@ -31,6 +31,7 @@
 #include "config/config_auto_save.hpp"
 #include "ktailctl_config.h"
 #include "logging_tailscale.hpp"
+#include "tailscale/status/status_notifier.hpp"
 #include "tailscale/tailscale.hpp"
 #include "tray_icon/tray_icon.hpp"
 #include "tray_icon_themes.hpp"
@@ -149,6 +150,8 @@ auto main(int argc, char *argv[]) -> int
     } else {
         window->show();
     }
+
+    new StatusNotifier(tailscale->status(), tailscale);
 
     // left-clicking the tray icon toggles the window, middle-clicking toggles tailscale
     auto *tray_icon = new TrayIcon(tailscale);

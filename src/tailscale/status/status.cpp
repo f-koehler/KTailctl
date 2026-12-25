@@ -177,15 +177,18 @@ void Status::refresh()
 {
     bool emitBackendStateChanged = false;
     bool emitExitNodeStatusChanged = false;
+    bool emitDaemonRunningChanged = false;
 
     {
         const QMutexLocker lock(&mMutex);
 
         if (tailscaleDaemonRunning() == 0) {
             emitBackendStateChanged = mDaemonRunning; // daemon just stopped
+            emitDaemonRunningChanged = mDaemonRunning;
             mDaemonRunning = false;
             qCWarning(Logging::Tailscale::Status) << "Failed to get tailscale status (daemon not running)";
         } else {
+            emitDaemonRunningChanged = !mDaemonRunning; // daemon just (re)started
             mDaemonRunning = true;
 
             if (auto json = readStatusJson()) {
@@ -208,6 +211,10 @@ void Status::refresh()
     if (emitExitNodeStatusChanged) {
         qCDebug(Logging::Tailscale::Status) << "Emitting exitNodeStatusChanged";
         Q_EMIT exitNodeStatusChanged();
+    }
+    if (emitDaemonRunningChanged) {
+        qCDebug(Logging::Tailscale::Status) << "Emitting daemonRunningChanged";
+        Q_EMIT daemonRunningChanged();
     }
 }
 

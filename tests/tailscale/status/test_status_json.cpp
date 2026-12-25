@@ -435,6 +435,30 @@ private Q_SLOTS:
         stub_reset();
     }
 
+    static void refreshEmitsDaemonRunningChangedOnlyOnChange()
+    {
+        stub_reset();
+        Status status;
+        QSignalSpy spy(&status, &Status::daemonRunningChanged);
+
+        status.refresh(); // daemon was running and still is
+        QCOMPARE(spy.count(), 0);
+
+        stub_set_daemon_running(false);
+        status.refresh();
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(!status.daemonRunning());
+
+        status.refresh(); // still down
+        QCOMPARE(spy.count(), 1);
+
+        stub_set_daemon_running(true);
+        status.refresh();
+        QCOMPARE(spy.count(), 2);
+        QVERIFY(status.daemonRunning());
+        stub_reset();
+    }
+
     static void refreshIgnoresInvalidJson()
     {
         stub_reset();
