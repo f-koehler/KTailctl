@@ -105,7 +105,7 @@ FormCard.FormCardPage {
             text: "Taildrop send Failed"
             checked: KTailctl.Config.notificationTaildropSendFailed
             onCheckedChanged: {
-                KTailctl.Config.notificationTaildropSendFailed = switchNotificationsTaildropSendCompleted.checked;
+                KTailctl.Config.notificationTaildropSendFailed = switchNotificationsTaildropSendFailed.checked;
             }
         }
     }
