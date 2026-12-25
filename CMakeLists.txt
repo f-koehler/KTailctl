@@ -124,9 +124,12 @@ find_package(
 
 add_subdirectory(src)
 
+configure_file(KTailctl.notifyrc ${CMAKE_BINARY_DIR}/${KDE_INSTALL_KNOTIFYRCDIR}/KTailctl.notifyrc COPYONLY)
+
 add_custom_target(run
   COMMAND ${CMAKE_COMMAND} -E env
           "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/tests/lsan.supp:print_suppressions=0"
+          --modify "XDG_DATA_DIRS=path_list_prepend:${CMAKE_BINARY_DIR}/${KDE_INSTALL_DATADIR}"
           $<TARGET_FILE:ktailctl>
   DEPENDS ktailctl
   USES_TERMINAL
@@ -138,6 +141,7 @@ endif()
 
 install(PROGRAMS org.fkoehler.KTailctl.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES org.fkoehler.KTailctl.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
-install(FILES org.fkoehler.KTailctl.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)
+install(FILES KTailctl.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR})
+install(FILES org.fkoehler.KTailctl.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
 
 feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)
