@@ -31,6 +31,20 @@
           <default></default>
       </entry>
   </group>
+  <group name="Notifications">
+      <entry name="notificationTailscaleStatus" type="Bool">
+          <label>Whether to show notifications when Tailscale gowes up or down</label>
+          <default>true</default>
+      </entry>
+      <entry name="notificationTaildropSendCompleted" type="Bool">
+          <label>Whether to show notifications for completed Taildrop send jobs</label>
+          <default>true</default>
+      </entry>
+      <entry name="notificationTaildropSendFailed" type="Bool">
+          <label>Whether to show notifications for failed Taildrop send jobs</label>
+          <default>true</default>
+      </entry>
+  </group>
   <group name="Debugging">
       <entry name="verboseLogging" type="Bool">
           <label>Enable verbose (debug) logging, useful for troubleshooting</label>

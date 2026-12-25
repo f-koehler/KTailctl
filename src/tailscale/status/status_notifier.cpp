@@ -5,6 +5,7 @@
 #include <QString>
 #include <QStringLiteral>
 
+#include "ktailctl_config.h"
 #include "online_tracker.hpp"
 #include "status.hpp"
 
@@ -21,6 +22,11 @@ StatusNotifier::StatusNotifier(Status *status, QObject *parent)
 void StatusNotifier::onStatusChanged()
 {
     using enum OnlineTracker::Change;
+
+    if (!Config::self()->notificationTailscaleStatus()) {
+        return;
+    }
+
     switch (mTracker.update(mStatus->backendState(), mStatus->daemonRunning())) {
     case WentOnline:
         KNotification::event(QStringLiteral("tailscale-up"), tr("Tailscale"), tr("Tailscale is now online"), QStringLiteral("network-connect"));
