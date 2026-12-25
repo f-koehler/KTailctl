@@ -112,6 +112,12 @@ A flake providing a development shell (toolchain, Qt, KDE Frameworks, Go, linter
 nix develop
 ```
 
+There is a separate clang-based devshell (e.g. for fuzzing):
+
+```shell
+nix develop .#clang
+```
+
 Go modules are fetched by the `go` command; if `go.mod` requires a newer Go than your nixpkgs provides, the shell sets `GOTOOLCHAIN=auto` so the right toolchain is downloaded automatically.
 
 The flake also provides commands that run KTailctl with a fixed KDE theme, e.g. for taking screenshots (Flathub asks for stock Breeze in light mode) or for checking how the app looks in a given theme:
