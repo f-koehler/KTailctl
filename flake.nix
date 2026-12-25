@@ -13,69 +13,84 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
-      devShells = forAllSystems (pkgs: {
-        default =
-          let
-            kf = pkgs.kdePackages;
-            qtPath = sub: pkgs.lib.makeSearchPath "lib/qt-6/${sub}" qtDeps;
-            qtDeps = [
-              kf.threadweaver
-              kf.qtbase
-              kf.qtdeclarative
-              kf.qtsvg
-              kf.qtwayland
-              kf.breeze-icons
-              kf.kconfig
-              kf.kcoreaddons
-              kf.kdbusaddons
-              kf.kguiaddons
-              kf.ki18n
-              kf.kiconthemes
-              kf.kirigami.unwrapped
-              kf.knotifications
-              kf.kwindowsystem
-              kf.kirigami-addons
-              kf.qqc2-desktop-style
-              kf.sonnet
-            ];
-          in
-          pkgs.mkShell {
-            name = "ktailctl-dev";
+      devShells = forAllSystems (
+        pkgs:
+        let
+          kf = pkgs.kdePackages;
+          qtPath = sub: pkgs.lib.makeSearchPath "lib/qt-6/${sub}" qtDeps;
+          qtDeps = [
+            kf.threadweaver
+            kf.qtbase
+            kf.qtdeclarative
+            kf.qtsvg
+            kf.qtwayland
+            kf.breeze-icons
+            kf.kconfig
+            kf.kcoreaddons
+            kf.kdbusaddons
+            kf.kguiaddons
+            kf.ki18n
+            kf.kiconthemes
+            kf.kirigami.unwrapped
+            kf.knotifications
+            kf.kwindowsystem
+            kf.kirigami-addons
+            kf.qqc2-desktop-style
+            kf.sonnet
+          ];
 
-            nativeBuildInputs = [
-              pkgs.cmake
-              pkgs.ninja
-              pkgs.pkg-config
-              pkgs.go
-              pkgs.git
-              kf.extra-cmake-modules
-              kf.wrapQtAppsHook
-            ];
+          mkDevShell =
+            {
+              name,
+              stdenv ? pkgs.stdenv,
+              extraBuildInputs ? [ ],
+            }:
+            (pkgs.mkShell.override { inherit stdenv; }) {
+              inherit name;
 
-            buildInputs = qtDeps;
+              nativeBuildInputs = [
+                pkgs.cmake
+                pkgs.ninja
+                pkgs.pkg-config
+                pkgs.go
+                pkgs.git
+                kf.extra-cmake-modules
+                kf.wrapQtAppsHook
+              ];
 
-            packages = [
-              pkgs.clang-tools
-              pkgs.gdb
-              pkgs.golangci-lint
-              pkgs.pre-commit
-              pkgs.cppcheck
-              kf.qtdeclarative
-            ];
+              buildInputs = qtDeps ++ extraBuildInputs;
 
-            GOTOOLCHAIN = "auto";
+              packages = [
+                pkgs.clang-tools
+                pkgs.gdb
+                pkgs.golangci-lint
+                pkgs.pre-commit
+                pkgs.cppcheck
+                kf.qtdeclarative
+              ];
 
-            shellHook = ''
-              unset CMAKE_TOOLCHAIN_FILE
+              GOTOOLCHAIN = "auto";
 
-              export SSL_CERT_FILE="''${SSL_CERT_FILE:-${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt}"
+              shellHook = ''
+                unset CMAKE_TOOLCHAIN_FILE
 
-              export QML2_IMPORT_PATH="${qtPath "qml"}"
-              export QT_PLUGIN_PATH="${qtPath "plugins"}"
-              export XDG_DATA_DIRS="${pkgs.lib.makeSearchPath "share" qtDeps}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
-            '';
+                export SSL_CERT_FILE="''${SSL_CERT_FILE:-${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt}"
+
+                export QML2_IMPORT_PATH="${qtPath "qml"}"
+                export QT_PLUGIN_PATH="${qtPath "plugins"}"
+                export XDG_DATA_DIRS="${pkgs.lib.makeSearchPath "share" qtDeps}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+              '';
+            };
+        in
+        {
+          default = mkDevShell { name = "ktailctl-dev"; };
+          clang = mkDevShell {
+            name = "ktailctl-dev-clang";
+            stdenv = pkgs.clangStdenv;
+            extraBuildInputs = [ pkgs.llvmPackages.openmp ];
           };
-      });
+        }
+      );
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt-rfc-style);
     };
