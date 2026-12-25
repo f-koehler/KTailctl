@@ -15,7 +15,9 @@ target_sources(
           exit_node_status.hpp exit_node_status.cpp
           location.hpp location.cpp
           peer_status.hpp peer_status.cpp
+          online_tracker.hpp
           status.hpp status.cpp
+          status_notifier.hpp status_notifier.cpp
           tailnet_status.hpp tailnet_status.cpp
           user_profile.hpp user_profile.cpp
           login_profile.hpp login_profile.cpp

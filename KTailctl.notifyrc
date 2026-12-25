@@ -14,12 +14,14 @@ Comment=Status of Tailscale
 Name=Peer
 Comment=Status of a Tailscale peer
 
-[Event/down]
+[Event/tailscale-down]
 Name=Tailscale offline
 Comment=Tailscale is now offline
 Contexts=status
+Action=Popup
 
-[Event/up]
+[Event/tailscale-up]
 Name=Tailscale online
 Comment=Tailscale is now online
 Contexts=status
+Action=Popup

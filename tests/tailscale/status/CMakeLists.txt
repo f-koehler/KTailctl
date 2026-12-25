@@ -26,6 +26,10 @@ add_ktailctl_test(test_network_profile
         test_network_profile.cpp
         ${CMAKE_SOURCE_DIR}/src/tailscale/status/network_profile.cpp)
 
+add_ktailctl_test(test_online_tracker
+    SOURCES
+        test_online_tracker.cpp)
+
 add_ktailctl_test(test_peer_status
     SOURCES
         test_peer_status.cpp
