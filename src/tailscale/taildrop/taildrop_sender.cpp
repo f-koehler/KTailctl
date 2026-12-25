@@ -12,6 +12,7 @@
 #include <QUrl>
 #include <qtmetamacros.h>
 
+#include "ktailctl_config.h"
 #include "logging_taildrop.hpp"
 #include "taildrop_send_job.hpp"
 
@@ -103,11 +104,15 @@ void TaildropSender::onJobResult(TaildropSendJob *job)
         return;
     }
     if (job->error() != KJob::NoError) {
-        KNotification::event(QStringLiteral("taildrop-failed"), tr("Taildrop failed"), job->errorText(), QStringLiteral("document-send"));
+        if (Config::self()->notificationTaildropSendFailed()) {
+            KNotification::event(QStringLiteral("taildrop-failed"), tr("Taildrop failed"), job->errorText(), QStringLiteral("document-send"));
+        }
         return;
     }
 
-    const QString text = job->files().size() == 1 ? tr("Sent %1 to %2").arg(QFileInfo(job->files().constFirst()).fileName(), job->peerName())
-                                                  : tr("Sent %1 files to %2").arg(job->files().size()).arg(job->peerName());
-    KNotification::event(QStringLiteral("taildrop-sent"), tr("Taildrop"), text, QStringLiteral("document-send"));
+    if (Config::self()->notificationTaildropSendCompleted()) {
+        const QString text = job->files().size() == 1 ? tr("Sent %1 to %2").arg(QFileInfo(job->files().constFirst()).fileName(), job->peerName())
+                                                      : tr("Sent %1 files to %2").arg(job->files().size()).arg(job->peerName());
+        KNotification::event(QStringLiteral("taildrop-sent"), tr("Taildrop"), text, QStringLiteral("document-send"));
+    }
 }

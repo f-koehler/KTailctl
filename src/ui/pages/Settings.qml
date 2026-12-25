@@ -81,6 +81,36 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormHeader {
+        title: "Notifications"
+    }
+    FormCard.FormCard {
+        FormCard.FormSwitchDelegate {
+            id: switchNotificationsTailscaleStatus
+            text: "Tailscale toggled"
+            checked: KTailctl.Config.notificationTailscaleStatus
+            onCheckedChanged: {
+                KTailctl.Config.notificationTailscaleStatus = switchNotificationsTailscaleStatus.checked;
+            }
+        }
+        FormCard.FormSwitchDelegate {
+            id: switchNotificationsTaildropSendCompleted
+            text: "Taildrop send completed"
+            checked: KTailctl.Config.notificationTaildropSendCompleted
+            onCheckedChanged: {
+                KTailctl.Config.notificationTaildropSendCompleted = switchNotificationsTaildropSendCompleted.checked;
+            }
+        }
+        FormCard.FormSwitchDelegate {
+            id: switchNotificationsTaildropSendFailed
+            text: "Taildrop send Failed"
+            checked: KTailctl.Config.notificationTaildropSendFailed
+            onCheckedChanged: {
+                KTailctl.Config.notificationTaildropSendFailed = switchNotificationsTaildropSendCompleted.checked;
+            }
+        }
+    }
+
+    FormCard.FormHeader {
         title: "Tailscale"
     }
     FormCard.FormCard {
