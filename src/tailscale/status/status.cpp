@@ -104,6 +104,9 @@ void updatePeers(QJsonObject &json, QMap<QString, PeerStatus *> &peers, PeerMode
 {
     if (!json.contains(QStringLiteral("Peer"))) [[unlikely]] {
         model->clear();
+        for (auto *peer : std::as_const(peers)) {
+            peer->deleteLater();
+        }
         peers.clear();
         return;
     }
