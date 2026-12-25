@@ -24,3 +24,4 @@ devenv.local.nix
 /out/
 compile_commands.json
 .venv/
+dist/
