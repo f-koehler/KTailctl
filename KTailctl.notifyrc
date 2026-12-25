@@ -25,3 +25,13 @@ Name=Tailscale online
 Comment=Tailscale is now online
 Contexts=status
 Action=Popup
+
+[Event/taildrop-sent]
+Name=Taildrop files sent
+Comment=Files were sent to another device using Taildrop
+Action=Popup
+
+[Event/taildrop-failed]
+Name=Taildrop send failed
+Comment=Sending files to another device using Taildrop failed
+Action=Popup
