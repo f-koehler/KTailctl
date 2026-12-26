@@ -76,7 +76,7 @@ ecm_target_qml_sources(
         ui/pages/PeerInfo.qml
         ui/pages/PeerList.qml
         ui/pages/Settings.qml
-)
+        ui/pages/TaildropReceive.qml)
 install(TARGETS ktailctl ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 
 add_subdirectory(tailscale)
