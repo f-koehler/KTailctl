@@ -29,10 +29,10 @@ repos:
     rev: "v23.1.8"
     hooks:
       - id: clang-format
-  - repo: https://github.com/neocmakelsp/neocmakelsp
-    rev: v0.12.0
+  - repo: https://github.com/BlankSpruce/gersemi-pre-commit
+    rev: 0.30.0
     hooks:
-      - id: neocmakelsp-format
+      - id: gersemi
   - repo: local
     hooks:
       - id: qmlformat
