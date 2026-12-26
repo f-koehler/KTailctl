@@ -2,13 +2,15 @@
 
 #include <KSystemClipboard>
 #include <QClipboard>
+#include <QDir>
 #include <QMimeData>
 #include <QStringBuilder>
 #include <QStringLiteral>
+#include <QUrl>
 #include <qtenvironmentvariables.h>
 #include <qtypes.h>
 
-auto Util::formatDurationHumanReadable(const QDateTime &dateTime) -> QString
+[[nodiscard]] auto Util::formatDurationHumanReadable(const QDateTime &dateTime) -> QString
 {
     static constexpr qint64 seconds_per_minute = 60UL;
     static constexpr qint64 seconds_per_hour = 3600UL;
@@ -29,7 +31,7 @@ auto Util::formatDurationHumanReadable(const QDateTime &dateTime) -> QString
     return QString::number(secs / seconds_per_day) + QStringLiteral(" days ago");
 }
 
-auto Util::systemUser() -> QString
+[[nodiscard]] auto Util::systemUser() -> QString
 {
     QString user = qEnvironmentVariable("USER");
     if (user.isEmpty()) {
@@ -45,4 +47,13 @@ void Util::setClipboardText(const QString &text)
     auto *data = new QMimeData();
     data->setData(QStringLiteral("text/plain"), text.toUtf8());
     KSystemClipboard::instance()->setMimeData(data, QClipboard::Clipboard);
+}
+
+[[nodiscard]] auto Util::urlToPath(const QUrl &url) const -> QString
+{
+    if (url.isLocalFile()) {
+        return QDir::toNativeSeparators(url.toLocalFile());
+    }
+
+    return url.toString();
 }
