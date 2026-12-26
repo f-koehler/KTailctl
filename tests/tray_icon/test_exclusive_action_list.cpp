@@ -1,15 +1,15 @@
+#include "tray_icon/tray_menu_util.hpp"
 #include <QAction>
 #include <QMenu>
 #include <QObject>
 #include <QStringList>
 #include <QTest>
-
-#include "tray_icon/tray_menu_util.hpp"
+#include <memory>
 
 namespace
 {
 
-using Entry = TrayMenuUtil::ExclusiveActionList::Entry;
+using Entry = ExclusiveActionList::Entry;
 
 const QList<Entry> twoEntries{
     {.id = QStringLiteral("home"), .text = QStringLiteral("home"), .icon = {}},
@@ -20,24 +20,18 @@ class TestExclusiveActionList : public QObject
 {
     Q_OBJECT
 
-    QMenu *mMenu = nullptr;
-    TrayMenuUtil::ExclusiveActionList *mList = nullptr;
+    std::unique_ptr<QMenu> mMenu;
+    std::unique_ptr<ExclusiveActionList> mList;
     QStringList mActivated;
 
 private Q_SLOTS:
     void init()
     {
-        mMenu = new QMenu;
         mActivated.clear();
-        mList = new TrayMenuUtil::ExclusiveActionList(mMenu, QStringLiteral("No accounts"), [this](const QString &id) {
+        mMenu = std::make_unique<QMenu>();
+        mList = std::make_unique<ExclusiveActionList>(mMenu.get(), QStringLiteral("No accounts"), [this](const QString &id) {
             mActivated.append(id);
         });
-    }
-
-    void cleanup()
-    {
-        delete mList;
-        delete mMenu;
     }
 
     // Tray hosts address menu items by DBusMenu ids, which belong to the QAction. Recreating the actions when the current

@@ -75,7 +75,7 @@ public:
 private:
     auto createAction(const QString &id) -> QAction *;
 
-    void updateChecked();
+    void updateChecked() const;
 
     QMenu *mMenu;
     QActionGroup *mGroup;

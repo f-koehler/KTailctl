@@ -5,6 +5,7 @@
 #include <QList>
 #include <QObject>
 #include <QTimer>
+#include <qobject.h>
 
 ExclusiveActionList::ExclusiveActionList(QMenu *menu, const QString &emptyText, Activate onActivate)
     : mMenu(menu)
@@ -38,7 +39,7 @@ void ExclusiveActionList::sync(const QList<ExclusiveActionList::Entry> &entries,
     }
     for (QAction *action : std::as_const(stale)) {
         mMenu->removeAction(action);
-        delete action;
+        action->deleteLater();
     }
     if (ordered.isEmpty()) {
         ordered.append(mEmptyAction);
@@ -74,7 +75,7 @@ auto ExclusiveActionList::createAction(const QString &id) -> QAction *
     return action;
 }
 
-void ExclusiveActionList::updateChecked()
+void ExclusiveActionList::updateChecked() const
 {
     for (auto it = mActions.cbegin(); it != mActions.cend(); ++it) {
         it.value()->setChecked(it.key() == mCurrentId);
