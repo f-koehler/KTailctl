@@ -12,7 +12,8 @@ ecm_qt_declare_logging_category(
   CATEGORY_NAME
   "org.fkoehler.KTailctl.Config"
   DEFAULT_SEVERITY
-  Info)
+  Info
+)
 
 target_sources(ktailctl PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/logging_config.cpp)
 target_include_directories(ktailctl PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
