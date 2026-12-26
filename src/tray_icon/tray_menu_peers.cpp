@@ -64,11 +64,11 @@ TrayMenuPeers::TrayMenuPeers(Tailscale *tailscale, QWidget *parent)
         qCCritical(Logging::TrayIcon) << "Failed to find role index for taildropAvailable";
         mRoleIndicesFound = false;
     }
-    // Populate eagerly and rebuild only when the data changes (see TrayMenuUtil::makeRebuildTimer)
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
+    // Populate eagerly and rebuild only when the data changes (see makeRebuildTimer)
+    QTimer *timer = makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
-    TrayMenuUtil::rebuildOnModelChange(mTailscale->status()->peerModel(), timer);
+    rebuildOnModelChange(mTailscale->status()->peerModel(), timer);
     rebuildMenu();
 }
 

@@ -2,6 +2,7 @@
 #define KTAILCTL_TRAY_MENU_ACCOUNTS_HPP
 
 #include "tailscale/tailscale.hpp"
+#include "tray_icon/tray_menu_util.hpp"
 #include <QIcon>
 #include <QMap>
 #include <QMenu>
@@ -14,12 +15,11 @@ class TrayMenuAccounts : public QMenu
 
     Tailscale *mTailscale;
     bool mRoleIndicesFound = false;
-    QString mLastSignature;
-    bool mBuilt = false;
     const int mRoleIndexId = -1;
     const int mRoleIndexName = -1;
     QNetworkAccessManager *mNetworkManager;
     QMap<QString, QIcon> mAvatarCache;
+    ExclusiveActionList mAccountActions;
 
     void fetchAvatar(const QString &url);
     QIcon resolveIcon(const QString &picUrl);

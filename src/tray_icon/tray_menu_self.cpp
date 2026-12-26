@@ -13,7 +13,7 @@
 TrayMenuSelf::TrayMenuSelf(Tailscale *tailscale, QWidget *parent)
     : QMenu(QStringLiteral("Self"), parent)
     , mTailscale(tailscale)
-    , mRebuildTimer(TrayMenuUtil::makeRebuildTimer(this, [this] {
+    , mRebuildTimer(makeRebuildTimer(this, [this] {
         rebuildMenu();
     }))
 {
