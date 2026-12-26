@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QString>
+#include <QUrl>
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <qtmetamacros.h>
 
@@ -31,9 +32,10 @@ public:
     {
     }
 
-    Q_INVOKABLE static QString formatDurationHumanReadable(const QDateTime &dateTime); // NOLINT(modernize-use-trailing-return-type)
+    [[nodiscard]] Q_INVOKABLE static QString formatDurationHumanReadable(const QDateTime &dateTime); // NOLINT(modernize-use-trailing-return-type)
     Q_INVOKABLE static void setClipboardText(const QString &text);
-    Q_INVOKABLE static QString systemUser(); // NOLINT(modernize-use-trailing-return-type)
+    [[nodiscard]] Q_INVOKABLE static QString systemUser(); // NOLINT(modernize-use-trailing-return-type)
+    [[nodiscard]] Q_INVOKABLE auto urlToPath(const QUrl &url) const -> QString;
 };
 
 #endif // KTAILCTL_UTIL_HPP
