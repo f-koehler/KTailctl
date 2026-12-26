@@ -32,10 +32,10 @@ TrayMenuExitNodesSelfHosted::TrayMenuExitNodesSelfHosted(Tailscale *tailscale, Q
         qCCritical(Logging::TrayIcon) << "Failed to find role index for id";
         mRoleIndicesFound = false;
     }
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
+    QTimer *timer = makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
-    TrayMenuUtil::rebuildOnModelChange(mTailscale->status()->selfHostedExitNodeModel(), timer);
+    rebuildOnModelChange(mTailscale->status()->selfHostedExitNodeModel(), timer);
     rebuildMenu();
 }
 

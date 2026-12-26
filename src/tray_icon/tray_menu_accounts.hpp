@@ -19,7 +19,7 @@ class TrayMenuAccounts : public QMenu
     const int mRoleIndexName = -1;
     QNetworkAccessManager *mNetworkManager;
     QMap<QString, QIcon> mAvatarCache;
-    TrayMenuUtil::ExclusiveActionList mAccountActions;
+    ExclusiveActionList mAccountActions;
 
     void fetchAvatar(const QString &url);
     QIcon resolveIcon(const QString &picUrl);

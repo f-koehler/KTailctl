@@ -41,10 +41,10 @@ TrayMenuExitNodesMullvad::TrayMenuExitNodesMullvad(Tailscale *tailscale, QWidget
         qCCritical(Logging::TrayIcon) << "Failed to find role index for id";
         mRoleIndicesFound = false;
     }
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
+    QTimer *timer = makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
-    TrayMenuUtil::rebuildOnModelChange(mTailscale->status()->mullvadExitNodeModel(), timer);
+    rebuildOnModelChange(mTailscale->status()->mullvadExitNodeModel(), timer);
     rebuildMenu();
 }
 

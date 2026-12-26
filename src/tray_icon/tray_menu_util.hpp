@@ -13,10 +13,7 @@
 #include <QTimer>
 
 #include <functional>
-#include <utility>
 
-namespace TrayMenuUtil
-{
 /**
  * Creates a coalescing, single-shot timer (owned by `menu`) that invokes `rebuild` on the menu.
  *
@@ -66,58 +63,9 @@ public:
     };
     using Activate = std::function<void(const QString &id)>;
 
-    ExclusiveActionList(QMenu *menu, QString emptyText, Activate onActivate)
-        : mMenu(menu)
-        , mGroup(new QActionGroup(menu))
-        , mEmptyAction(new QAction(std::move(emptyText), menu))
-        , mOnActivate(std::move(onActivate))
-    {
-        mGroup->setExclusionPolicy(QActionGroup::ExclusionPolicy::Exclusive);
-        mEmptyAction->setEnabled(false);
-    }
+    ExclusiveActionList(QMenu *menu, const QString &emptyText, Activate onActivate);
 
-    void sync(const QList<Entry> &entries, const QString &currentId)
-    {
-        mCurrentId = currentId;
-
-        QHash<QString, QAction *> stale = std::exchange(mActions, {});
-        QList<QAction *> ordered;
-        for (const Entry &entry : entries) {
-            QAction *action = stale.take(entry.id);
-            if (action == nullptr) {
-                action = createAction(entry.id);
-            }
-            if (action->text() != entry.text) {
-                action->setText(entry.text);
-            }
-            if (action->icon().cacheKey() != entry.icon.cacheKey()) {
-                action->setIcon(entry.icon);
-            }
-            mActions.insert(entry.id, action);
-            ordered.append(action);
-        }
-        for (QAction *action : std::as_const(stale)) {
-            mMenu->removeAction(action);
-            delete action;
-        }
-        if (ordered.isEmpty()) {
-            ordered.append(mEmptyAction);
-        }
-
-        // Re-insert only actions that are out of place, so an unchanged list keeps every item (and its id) untouched.
-        for (qsizetype i = 0; i < ordered.size(); ++i) {
-            const QList<QAction *> present = mMenu->actions();
-            if (present.value(i) != ordered.at(i)) {
-                mMenu->insertAction(present.value(i), ordered.at(i));
-            }
-        }
-        const QList<QAction *> present = mMenu->actions();
-        for (qsizetype i = ordered.size(); i < present.size(); ++i) {
-            mMenu->removeAction(present.at(i));
-        }
-
-        updateChecked();
-    }
+    void sync(const QList<Entry> &entries, const QString &currentId);
 
     [[nodiscard]] auto action(const QString &id) const -> QAction *
     {
@@ -125,27 +73,9 @@ public:
     }
 
 private:
-    auto createAction(const QString &id) -> QAction *
-    {
-        auto *action = new QAction(mMenu);
-        action->setCheckable(true);
-        mGroup->addAction(action);
-        QObject::connect(action, &QAction::triggered, mMenu, [this, id] {
-            if (id == mCurrentId) {
-                updateChecked();
-                return;
-            }
-            mOnActivate(id);
-        });
-        return action;
-    }
+    auto createAction(const QString &id) -> QAction *;
 
-    void updateChecked()
-    {
-        for (auto it = mActions.cbegin(); it != mActions.cend(); ++it) {
-            it.value()->setChecked(it.key() == mCurrentId);
-        }
-    }
+    void updateChecked();
 
     QMenu *mMenu;
     QActionGroup *mGroup;
@@ -154,6 +84,5 @@ private:
     QString mCurrentId;
     QHash<QString, QAction *> mActions;
 };
-} // namespace TrayMenuUtil
 
 #endif // KTAILCTL_TRAY_MENU_UTIL_HPP

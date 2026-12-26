@@ -1,7 +1,9 @@
 #include "tray_menu_accounts.hpp"
 #include "logging_tray_icon.hpp"
+#include "tray_menu_util.hpp"
 #include <QIcon>
 #include <QModelIndex>
+#include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPixmap>
@@ -30,10 +32,10 @@ TrayMenuAccounts::TrayMenuAccounts(Tailscale *tailscale, QWidget *parent)
         qCCritical(Logging::TrayIcon) << "Failed to find role index for name";
         mRoleIndicesFound = false;
     }
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
+    QTimer *timer = makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
-    TrayMenuUtil::rebuildOnModelChange(mTailscale->loginProfileModel(), timer);
+    rebuildOnModelChange(mTailscale->loginProfileModel(), timer);
     connect(mTailscale, &Tailscale::currentLoginProfileIdChanged, timer, [timer] {
         timer->start();
     });
@@ -82,7 +84,7 @@ void TrayMenuAccounts::rebuildMenu()
         return;
     }
 
-    QList<TrayMenuUtil::ExclusiveActionList::Entry> accounts;
+    QList<ExclusiveActionList::Entry> accounts;
     const QString currentId = mTailscale->currentLoginProfileId();
     const int rows = mTailscale->loginProfileModel()->rowCount(QModelIndex{});
     for (int row = 0; row < rows; ++row) {

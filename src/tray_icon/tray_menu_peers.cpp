@@ -65,10 +65,10 @@ TrayMenuPeers::TrayMenuPeers(Tailscale *tailscale, QWidget *parent)
         mRoleIndicesFound = false;
     }
     // Populate eagerly and rebuild only when the data changes (see TrayMenuUtil::makeRebuildTimer)
-    QTimer *timer = TrayMenuUtil::makeRebuildTimer(this, [this] {
+    QTimer *timer = makeRebuildTimer(this, [this] {
         rebuildMenu();
     });
-    TrayMenuUtil::rebuildOnModelChange(mTailscale->status()->peerModel(), timer);
+    rebuildOnModelChange(mTailscale->status()->peerModel(), timer);
     rebuildMenu();
 }
 
