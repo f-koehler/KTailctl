@@ -42,6 +42,12 @@ Kirigami.ApplicationWindow {
                 text: i18n("Exit Nodes")
             },
             Kirigami.PagePoolAction {
+                icon.name: "download"
+                page: Qt.resolvedUrl("TaildropReceive.qml")
+                pagePool: mainPagePool
+                text: i18n("Taildrop Receive")
+            },
+            Kirigami.PagePoolAction {
                 icon.name: "settings-configure"
                 page: Qt.resolvedUrl("Settings.qml")
                 pagePool: mainPagePool

@@ -3,6 +3,8 @@
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
                           http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
+  <include>QDir</include>
+  <include>QStandardPaths</include>
   <group name="General">
     <entry name="refreshInterval" type="Int">
       <label>Refresh interval for the Tailscale status in milliseconds</label>
@@ -43,6 +45,43 @@
       <entry name="notificationTaildropSendFailed" type="Bool">
           <label>Whether to show notifications for failed Taildrop send jobs</label>
           <default>true</default>
+      </entry>
+      <entry name="notificationTaildropReceiveCompleted" type="Bool">
+          <label>Whether to show notifications for completed Taildrop receive jobs</label>
+          <default>true</default>
+      </entry>
+      <entry name="notificationTaildropReceiveFailed" type="Bool">
+          <label>Whether to show notifications for failed Taildrop receive jobs</label>
+          <default>true</default>
+      </entry>
+  </group>
+  <group name="Taildrop">
+      <entry name="taildropReceiveAutoStart" type="Bool">
+          <label>Whether to auto-start the taildrop receiver</label>
+          <default>false</default>
+      </entry>
+      <entry name="taildropReceiveDirectory" type="Path">
+          <label>Directory for taildrop receiver to store files in</label>
+          <default code="true">
+              [] {
+                  return QDir(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).filePath(QStringLiteral("Taildrop"));
+              }()
+          </default>
+      </entry>
+      <entry name="taildropReceiveConflictStrategy" type="Enum">
+        <label>How to handle conflicting file names in the taildrop receiver</label>
+        <choices>
+          <choice name="Skip">
+            <label>Skip</label>
+          </choice>
+          <choice name="Rename">
+            <label>Rename</label>
+          </choice>
+          <choice name="Overwrite">
+            <label>Overwrite</label>
+          </choice>
+        </choices>
+        <default>1</default>
       </entry>
   </group>
   <group name="Debugging">
