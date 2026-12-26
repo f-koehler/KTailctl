@@ -16,6 +16,11 @@ const QList<Entry> twoEntries{
     {.id = QStringLiteral("work"), .text = QStringLiteral("work"), .icon = {}},
 };
 
+auto makeEntry(const QString &name) -> Entry
+{
+    return {.id = name, .text = name, .icon = {}};
+}
+
 class TestExclusiveActionList : public QObject
 {
     Q_OBJECT
@@ -34,9 +39,8 @@ private Q_SLOTS:
         });
     }
 
-    // Tray hosts address menu items by DBusMenu ids, which belong to the QAction. Recreating the actions when the current
-    // entry changes leaves a menu the host is still showing pointing at ids that no longer exist, so clicks on it are lost.
-    void actionsSurviveCurrentChange()
+    // Ids table under entry switch
+    void actionsSurviveCurrentIdChange()
     {
         mList->sync(twoEntries, QStringLiteral("home"));
         QAction *home = mList->action(QStringLiteral("home"));
@@ -51,7 +55,7 @@ private Q_SLOTS:
         QVERIFY(work->isChecked());
     }
 
-    // Clicking the current entry must neither uncheck it (which looks like "disconnected") nor activate anything.
+    // Clicking the current entry must neither uncheck it nor activate anything.
     void triggeringCurrentKeepsItChecked()
     {
         mList->sync(twoEntries, QStringLiteral("home"));
@@ -83,7 +87,6 @@ private Q_SLOTS:
         QCOMPARE(mActivated, QStringList{QStringLiteral("home")});
     }
 
-    // If activating fails, the next sync puts the check mark back on the entry that is really current.
     void syncRestoresCheckAfterFailedActivation()
     {
         mList->sync(twoEntries, QStringLiteral("home"));
@@ -106,6 +109,87 @@ private Q_SLOTS:
         QCOMPARE(home->text(), QStringLiteral("renamed"));
         QCOMPARE(mList->action(QStringLiteral("work")), nullptr);
         QCOMPARE(mMenu->actions(), QList<QAction *>{home});
+    }
+
+    void reorderingKeepsActions()
+    {
+        mList->sync({makeEntry(QStringLiteral("home")), makeEntry(QStringLiteral("work")), makeEntry(QStringLiteral("lab"))}, QStringLiteral("home"));
+        QAction *home = mList->action(QStringLiteral("home"));
+        QAction *work = mList->action(QStringLiteral("work"));
+        QAction *lab = mList->action(QStringLiteral("lab"));
+
+        mList->sync({makeEntry(QStringLiteral("lab")), makeEntry(QStringLiteral("home")), makeEntry(QStringLiteral("work"))}, QStringLiteral("home"));
+
+        QCOMPARE(mMenu->actions(), (QList<QAction *>{lab, home, work}));
+        QCOMPARE(mList->action(QStringLiteral("home")), home);
+        QCOMPARE(mList->action(QStringLiteral("work")), work);
+        QCOMPARE(mList->action(QStringLiteral("lab")), lab);
+        QVERIFY(home->isChecked());
+        QVERIFY(!work->isChecked());
+        QVERIFY(!lab->isChecked());
+    }
+
+    void insertingInTheMiddleKeepsOtherActions()
+    {
+        mList->sync({makeEntry(QStringLiteral("home")), makeEntry(QStringLiteral("lab"))}, QStringLiteral("lab"));
+        QAction *home = mList->action(QStringLiteral("home"));
+        QAction *lab = mList->action(QStringLiteral("lab"));
+
+        mList->sync({makeEntry(QStringLiteral("home")), makeEntry(QStringLiteral("work")), makeEntry(QStringLiteral("lab"))}, QStringLiteral("lab"));
+
+        QAction *work = mList->action(QStringLiteral("work"));
+        QVERIFY(work != nullptr);
+        QCOMPARE(mMenu->actions(), (QList<QAction *>{home, work, lab}));
+        QCOMPARE(mList->action(QStringLiteral("home")), home);
+        QCOMPARE(mList->action(QStringLiteral("lab")), lab);
+        QVERIFY(lab->isChecked());
+        QVERIFY(!home->isChecked());
+        QVERIFY(!work->isChecked());
+    }
+
+    void removingTheCurrentEntryMovesTheCheckMark()
+    {
+        mList->sync(twoEntries, QStringLiteral("home"));
+        QAction *work = mList->action(QStringLiteral("work"));
+
+        mList->sync({makeEntry(QStringLiteral("work")), makeEntry(QStringLiteral("lab"))}, QStringLiteral("work"));
+
+        QAction *lab = mList->action(QStringLiteral("lab"));
+        QCOMPARE(mList->action(QStringLiteral("home")), nullptr);
+        QCOMPARE(mMenu->actions(), (QList<QAction *>{work, lab}));
+        QVERIFY(work->isChecked());
+        QVERIFY(!lab->isChecked());
+    }
+
+    // A current id that matches no entry (e.g. while the profile list is being refreshed) must not leave a stale check mark.
+    void currentOutsideTheListChecksNothing()
+    {
+        mList->sync(twoEntries, QStringLiteral("home"));
+
+        mList->sync(twoEntries, QStringLiteral("gone"));
+
+        QVERIFY(!mList->action(QStringLiteral("home"))->isChecked());
+        QVERIFY(!mList->action(QStringLiteral("work"))->isChecked());
+    }
+
+    // Ids are meant to be unique. If one is repeated anyway, the later entry is ignored instead of leaving an orphaned action behind.
+    void repeatedIdsAreIgnored()
+    {
+        mList->sync({makeEntry(QStringLiteral("home"))}, QStringLiteral("home"));
+        QAction *home = mList->action(QStringLiteral("home"));
+        const qsizetype ownedActions = mMenu->findChildren<QAction *>(Qt::FindDirectChildrenOnly).size();
+
+        const QList<Entry> repeated{
+            makeEntry(QStringLiteral("home")),
+            {.id = QStringLiteral("home"), .text = QStringLiteral("duplicate"), .icon = {}},
+        };
+        mList->sync(repeated, QStringLiteral("home"));
+        mList->sync(repeated, QStringLiteral("home"));
+
+        QCOMPARE(mMenu->actions(), QList<QAction *>{home});
+        QCOMPARE(mList->action(QStringLiteral("home")), home);
+        QCOMPARE(home->text(), QStringLiteral("home"));
+        QCOMPARE(mMenu->findChildren<QAction *>(Qt::FindDirectChildrenOnly).size(), ownedActions);
     }
 
     void emptyShowsDisabledPlaceholder()

@@ -8,18 +8,17 @@
 #include <QIcon>
 #include <QList>
 #include <QMenu>
+#include <QModelIndex>
 #include <QObject>
+#include <QPersistentModelIndex>
 #include <QString>
 #include <QTimer>
+#include <QtDebug>
 
 #include <functional>
 
 /**
- * Creates a coalescing, single-shot timer (owned by `menu`) that invokes `rebuild` on the menu.
- *
- * Tray menus must be populated *before* they are shown and must not be modified while they are open: DBusMenu hosts such as the GNOME AppIndicator
- * extension never open an empty submenu, and rebuilding items in response to `aboutToShow` makes them recreate the submenu with new ids, which closes it again.
- * Menus are therefore rebuilt whenever their underlying data changes instead.
+ * Creates single-shot timer, owned by `menu`, that invokes `rebuild` on the menu.
  */
 template<typename Fn>
 auto makeRebuildTimer(QMenu *menu, Fn rebuild) -> QTimer *
@@ -46,12 +45,16 @@ inline void rebuildOnModelChange(const QAbstractItemModel *model, QTimer *timer)
 }
 
 /**
- * A list of mutually exclusive, checkable actions in `menu` (which it owns entirely), one per entry, of which the entry with the current id is checked.
+ * Shows entries as radio items in `menu`, with the current entry checked, or a disabled placeholder (`emptyText`) if there are none.
+ * The list manages `menu` entirely, so it must not contain any other actions.
  *
- * `sync()` updates the actions in place rather than recreating them: tray hosts address items by DBusMenu ids, which belong to the QAction, so recreating
- * them would leave a menu the host already shows pointing at ids that no longer exist, and clicks on it would be silently dropped. Triggering the current
- * entry does nothing and keeps it checked; triggering another entry calls `onActivate`. The current id is the one given to the latest `sync()` call, so
- * call `sync()` again after activation (successful or not) to show the real state.
+ * `sync()` updates the actions in place instead of recreating them. Tray hosts address menu items by DBusMenu ids, which belong to the QAction,
+ * so a click on an item whose action was deleted is silently dropped.
+ *
+ * Clicking the current entry does nothing, clicking any other entry calls `onActivate`. The check mark only moves in `sync()`, so call it again
+ * after `onActivate`, even if the activation failed.
+ *
+ * Entry ids must be unique, a repeated id is ignored. The list can't be copied or moved, because the actions refer to it, and must not outlive `menu`.
  */
 class ExclusiveActionList
 {
@@ -64,6 +67,11 @@ public:
     using Activate = std::function<void(const QString &id)>;
 
     ExclusiveActionList(QMenu *menu, const QString &emptyText, Activate onActivate);
+    ExclusiveActionList(const ExclusiveActionList &) = delete;
+    ExclusiveActionList(ExclusiveActionList &&) = delete;
+    auto operator=(const ExclusiveActionList &) -> ExclusiveActionList & = delete;
+    auto operator=(ExclusiveActionList &&) -> ExclusiveActionList & = delete;
+    ~ExclusiveActionList() = default;
 
     void sync(const QList<Entry> &entries, const QString &currentId);
 

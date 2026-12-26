@@ -1,11 +1,10 @@
 #include "tray_menu_util.hpp"
-#include <QAbstractItemModel>
 #include <QAction>
 #include <QHash>
 #include <QList>
 #include <QObject>
-#include <QTimer>
-#include <qobject.h>
+#include <qtypes.h>
+#include <utility>
 
 ExclusiveActionList::ExclusiveActionList(QMenu *menu, const QString &emptyText, Activate onActivate)
     : mMenu(menu)
@@ -24,22 +23,25 @@ void ExclusiveActionList::sync(const QList<ExclusiveActionList::Entry> &entries,
     QHash<QString, QAction *> stale = std::exchange(mActions, {});
     QList<QAction *> ordered;
     for (const Entry &entry : entries) {
-        QAction *action = stale.take(entry.id);
-        if (action == nullptr) {
-            action = createAction(entry.id);
+        if (mActions.contains(entry.id)) {
+            continue; // repeated id: the first entry wins
         }
-        if (action->text() != entry.text) {
-            action->setText(entry.text);
+        QAction *entryAction = stale.take(entry.id);
+        if (entryAction == nullptr) {
+            entryAction = createAction(entry.id);
         }
-        if (action->icon().cacheKey() != entry.icon.cacheKey()) {
-            action->setIcon(entry.icon);
+        if (entryAction->text() != entry.text) {
+            entryAction->setText(entry.text);
         }
-        mActions.insert(entry.id, action);
-        ordered.append(action);
+        if (entryAction->icon().cacheKey() != entry.icon.cacheKey()) {
+            entryAction->setIcon(entry.icon);
+        }
+        mActions.insert(entry.id, entryAction);
+        ordered.append(entryAction);
     }
-    for (QAction *action : std::as_const(stale)) {
-        mMenu->removeAction(action);
-        action->deleteLater();
+    for (QAction *staleAction : std::as_const(stale)) {
+        mMenu->removeAction(staleAction);
+        staleAction->deleteLater();
     }
     if (ordered.isEmpty()) {
         ordered.append(mEmptyAction);
@@ -62,17 +64,17 @@ void ExclusiveActionList::sync(const QList<ExclusiveActionList::Entry> &entries,
 
 auto ExclusiveActionList::createAction(const QString &id) -> QAction *
 {
-    auto *action = new QAction(mMenu);
-    action->setCheckable(true);
-    mGroup->addAction(action);
-    QObject::connect(action, &QAction::triggered, mMenu, [this, id] {
+    auto *newAction = new QAction(mMenu);
+    newAction->setCheckable(true);
+    mGroup->addAction(newAction);
+    QObject::connect(newAction, &QAction::triggered, mMenu, [this, id] {
         if (id == mCurrentId) {
             updateChecked();
             return;
         }
         mOnActivate(id);
     });
-    return action;
+    return newAction;
 }
 
 void ExclusiveActionList::updateChecked() const
