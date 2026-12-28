@@ -142,7 +142,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
             GOEXPERIMENT=cgocheck2 ${GO_EXECUTABLE} build -v -trimpath -mod
             vendor -o ${KTAILCTL_WRAPPER_LIBRARY} -buildmode=c-archive
             wrapper.go options.go callbacks.go logging.go profiles.go ping.go
-            taildrop.go
+            taildrop.go taildrop_receive.go
         MAIN_DEPENDENCY wrapper.go
         DEPENDS
             go.mod
@@ -154,6 +154,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
             profiles.go
             ping.go
             taildrop.go
+            taildrop_receive.go
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         COMMENT "Building KTailctl wrapper library (Debug)"
     )
@@ -164,6 +165,7 @@ else()
             ${GO_EXECUTABLE} build -v -trimpath -mod vendor -o
             ${KTAILCTL_WRAPPER_LIBRARY} -buildmode=c-archive wrapper.go
             options.go callbacks.go logging.go profiles.go ping.go taildrop.go
+            taildrop_receive.go
         MAIN_DEPENDENCY wrapper.go
         DEPENDS
             go.mod
@@ -175,6 +177,7 @@ else()
             profiles.go
             ping.go
             taildrop.go
+            taildrop_receive.go
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         COMMENT "Building KTailctl wrapper library"
     )

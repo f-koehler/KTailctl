@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
 
-import QtQuick.Controls as QQC2
+import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick
@@ -15,144 +15,162 @@ Kirigami.ScrollablePage {
 
     Layout.fillWidth: true
 
+    readonly property var receiver: KTailctl.Tailscale.taildropReceiver
     readonly property bool isOperator: {
         const op = KTailctl.Tailscale.preferences.operatorUser;
         return op !== "" && op === KTailctl.Util.systemUser();
     }
-
-    component ReceiveJobDelegate: QQC2.ItemDelegate {
-        id: row
-
-        property string nodeId: ""
-        property string label: ""
-        property string sublabel: ""
-        property string iconSource: "network-vpn"
-
-        highlighted: page.selectedId === nodeId
-        onClicked: page.showNode(nodeId)
-
-        contentItem: RowLayout {
-            spacing: Kirigami.Units.largeSpacing
-
-            Kirigami.Icon {
-                source: row.iconSource
-                implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                implicitHeight: Kirigami.Units.iconSizes.smallMedium
-            }
-
-            QQC2.Label {
-                text: row.label
-                elide: Text.ElideRight
-                Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-            }
-
-            // Location sublabel: fills remaining space and elides when too long.
-            QQC2.Label {
-                visible: row.sublabel !== ""
-                text: row.sublabel
-                elide: Text.ElideRight
-                opacity: 0.7
-                Layout.fillWidth: true
-            }
-
-            // Spacer when there is no sublabel, to keep the switch right-aligned.
-            Item {
-                visible: row.sublabel === ""
-                Layout.fillWidth: true
-            }
-
-            QQC2.Switch {
-                id: enableSwitch
-                enabled: page.isOperator
-
-                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                QQC2.ToolTip.text: checked ? "Disable exit node" : "Enable exit node"
-                QQC2.ToolTip.visible: hovered
-
-                onToggled: {
-                    // `checked` has already been flipped by the control.
-                    KTailctl.Tailscale.preferences.exitNodeId = checked ? row.nodeId : "";
-                }
-
-                // Keep in sync with the active exit node even when it changes
-                // elsewhere (other rows, the settings switch, tray, ...).
-                Binding {
-                    target: enableSwitch
-                    property: "checked"
-                    value: KTailctl.Tailscale.preferences.exitNodeId === row.nodeId
-                }
-            }
+    readonly property string stateText: {
+        switch (page.receiver.state) {
+        case KTailctl.TaildropReceiver.Stopped:
+            return "Stopped";
+        case KTailctl.TaildropReceiver.Starting:
+            return "Starting";
+        case KTailctl.TaildropReceiver.Waiting:
+            return "Waiting for files";
+        case KTailctl.TaildropReceiver.Receiving:
+            return "Receiving";
+        default:
+            return page.receiver.running ? "Error, retrying" : "Error";
         }
     }
 
-    ListView {
-        id: nodeListView
+    ColumnLayout {
+        KTailctl.DaemonError {}
+        KTailctl.OperatorWarning {}
+        KTailctl.AuthError {}
 
-        model: mullvadFilter
+        FormCard.FormHeader {
+            title: "Receiver"
+        }
 
-        header: ColumnLayout {
-            width: nodeListView.width
-            spacing: 0
-
-            KTailctl.DaemonError {}
-            KTailctl.OperatorWarning {}
-            KTailctl.AuthError {}
-
-            FormCard.FormHeader {
-                Layout.fillWidth: true
-                title: "Settings"
+        FormCard.FormCard {
+            FormCard.FormTextDelegate {
+                text: page.stateText
+                description: page.receiver.lastError
+                textItem.textFormat: Text.PlainText
+                descriptionItem.textFormat: Text.PlainText
             }
 
-            FormCard.FormCard {
-                Layout.fillWidth: true
+            FormCard.FormButtonDelegate {
+                text: page.receiver.running ? "Stop receiving" : "Start receiving"
+                icon.name: page.receiver.running ? "process-stop" : "media-playback-start"
+                onClicked: page.receiver.running ? page.receiver.stop() : page.receiver.start()
+            }
+        }
 
-                FormCard.FormSwitchDelegate {
-                    id: switchTaildropReceiveAutoStart
-                    enabled: page.isOperator
-                    text: "Auto-start receiver"
-                    checked: KTailctl.Config.taildropReceiveAutoStart
-                    onCheckedChanged: KTailctl.Config.taildropReceiveAutoStart = switchTaildropReceiveAutoStart.checked
-                }
+        FormCard.FormHeader {
+            title: "Settings"
+        }
 
-                FolderDialog {
-                    id: targetDirectoryDialog
-                    title: "Taildrop target directory"
-                    parentWindow: page.Window.window
-                    onAccepted: KTailctl.Config.taildropReceiveDirectory = KTailctl.Util.urlToPath(targetDirectoryDialog.selectedFolder)
-                }
+        FormCard.FormCard {
+            FormCard.FormSwitchDelegate {
+                id: switchAutoStart
+                enabled: page.isOperator
+                text: "Start receiving when KTailctl starts"
+                checked: KTailctl.Config.taildropReceiveAutoStart
+                onCheckedChanged: KTailctl.Config.taildropReceiveAutoStart = switchAutoStart.checked
+            }
 
-                FormCard.FormButtonDelegate {
-                    id: buttonTaildropReceiveDirectory
+            FolderDialog {
+                id: targetDirectoryDialog
+                title: "Taildrop target directory"
+                parentWindow: page.Window.window
+                onAccepted: KTailctl.Config.taildropReceiveDirectory = KTailctl.Util.urlToPath(targetDirectoryDialog.selectedFolder)
+            }
 
-                    enabled: page.isOperator
-                    text: "Target directory: " + KTailctl.Config.taildropReceiveDirectory
-                    trailingLogo.source: "fileopen"
-                    onClicked: targetDirectoryDialog.open()
-                }
+            FormCard.FormButtonDelegate {
+                text: "Target directory"
+                enabled: page.isOperator
+                description: KTailctl.Config.taildropReceiveDirectory
+                trailingLogo.source: "fileopen"
+                onClicked: targetDirectoryDialog.open()
+            }
 
-                FormCard.FormComboBoxDelegate {
-                    id: comboTaildropReceiveConflictStrategy
-                    enabled: page.isOperator
-                    text: "Conflict strategy"
-                    model: ["Skip", "Rename", "Overwrite"]
-                    // currentIndex: KTailctl.Tailscale.preferences.netfilterMode
-                    // onActivated: KTailctl.Tailscale.preferences.setNetfilterMode(currentIndex)
+            FormCard.FormComboBoxDelegate {
+                enabled: page.isOperator
+                text: "If a file exists already"
+                // The order of the choices in ktailctl_config.kcfg
+                model: ["Skip", "Rename", "Overwrite"]
+                currentIndex: KTailctl.Config.taildropReceiveConflictStrategy
+                onActivated: KTailctl.Config.taildropReceiveConflictStrategy = currentIndex
+                description: {
+                    switch (currentIndex) {
+                    case 0:
+                        return "Skip existing files";
+                    case 1:
+                        return "Append numbers to duplicates";
+                    case 2:
+                        return "Overwriting existing files";
+                    }
                 }
             }
         }
 
-        delegate: ReceiveJobDelegate {
-            id: delegate
+        FormCard.FormHeader {
+            title: "Transfers"
+            visible: transferRepeater.count > 0
+        }
 
-            required property string peerId
-            required property string hostName
-            required property var location
+        FormCard.FormCard {
+            visible: transferRepeater.count > 0
 
-            width: ListView.view.width
-            nodeId: peerId
-            label: hostName
-            sublabel: location ? "(" + location.city + ", " + location.country + ")" : ""
-            iconSource: location ? "qrc:/country-flags/country-flag-" + location.countryCode.toLowerCase() : "network-vpn"
+            Repeater {
+                id: transferRepeater
+                model: page.receiver.jobModel
+
+                delegate: FormCard.AbstractFormDelegate {
+                    id: transfer
+
+                    required property var self
+                    required property string currentFileName
+                    required property double progress
+                    required property bool failed
+                    required property string errorMessage
+
+                    background: null
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Kirigami.Units.smallSpacing
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: transfer.currentFileName
+                                textFormat: Text.PlainText
+                                elide: Text.ElideMiddle
+                            }
+
+                            ProgressBar {
+                                visible: !transfer.failed
+                                Layout.fillWidth: true
+                                value: transfer.progress
+                            }
+
+                            Label {
+                                visible: transfer.failed
+                                Layout.fillWidth: true
+                                text: transfer.errorMessage
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap
+                                color: Kirigami.Theme.negativeTextColor
+                            }
+                        }
+
+                        ToolButton {
+                            visible: transfer.failed
+                            icon.name: "dialog-close"
+                            text: "Dismiss"
+                            display: AbstractButton.IconOnly
+                            ToolTip.visible: hovered
+                            ToolTip.text: text
+                            onClicked: transfer.self.dismiss()
+                        }
+                    }
+                }
+            }
         }
     }
 }

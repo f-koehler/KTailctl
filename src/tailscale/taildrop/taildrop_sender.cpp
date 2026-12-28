@@ -18,7 +18,7 @@
 
 TaildropSender::TaildropSender(QObject *parent)
     : QObject(parent)
-    , mJobModel(new TaildropJobModel(this))
+    , mJobModel(new TaildropSendJobModel(this))
 {
 }
 

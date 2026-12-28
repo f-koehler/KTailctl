@@ -22,6 +22,7 @@
 #include <utility>
 
 #include "logging_taildrop.hpp"
+#include "taildrop_job.hpp"
 #include "tailscale/go_string.hpp"
 #include "tailscale/run_in_background.hpp"
 
@@ -80,12 +81,6 @@ extern "C" void taildropProgressCallback(void *userdata, int64_t bytesSent)
 
 namespace
 {
-auto nextJobId() -> quint64
-{
-    static std::atomic<quint64> counter{0};
-    return ++counter;
-}
-
 struct WorkerResult {
     qsizetype filesSent = 0;
     QString errorMessage;
@@ -113,16 +108,16 @@ auto sendFiles(Taildrop::SendJobState &state, const QString &peerId, const QStri
 } // namespace
 
 TaildropSendJob::TaildropSendJob(QString peerId, QString peerName, QStringList files, QObject *parent)
-    : KJob(parent)
+    : TaildropJob(parent)
     , mPeerId(std::move(peerId))
     , mPeerName(std::move(peerName))
     , mFiles(std::move(files))
     , mProgressTimer(new QTimer(this))
-    , mState(std::make_shared<Taildrop::SendJobState>(nextJobId()))
+    , mState(std::make_shared<Taildrop::SendJobState>(nextTaildropJobId()))
 {
     setCapabilities(KJob::Killable);
     if (!mFiles.isEmpty()) {
-        mCurrentFileName = QFileInfo(mFiles.constFirst()).fileName();
+        setCurrentFileName(QFileInfo(mFiles.constFirst()).fileName());
     }
     mProgressTimer->setInterval(ProgressIntervalMs);
     connect(mProgressTimer, &QTimer::timeout, this, &TaildropSendJob::updateProgress);
@@ -175,13 +170,6 @@ void TaildropSendJob::cancel()
     }
 }
 
-void TaildropSendJob::dismiss()
-{
-    if (failed()) {
-        Q_EMIT dismissed();
-    }
-}
-
 auto TaildropSendJob::doKill() -> bool
 {
     qCInfo(Logging::Taildrop) << "Cancelling transfer to" << mPeerName;
@@ -201,9 +189,9 @@ void TaildropSendJob::updateProgress()
         bytes += std::min(currentFileBytes, mFileSizes.at(currentFileIndex));
         if (currentFileIndex != mLastReportedFile) {
             mLastReportedFile = currentFileIndex;
-            mCurrentFileName = QFileInfo(mFiles.at(currentFileIndex)).fileName();
+            setCurrentFileName(QFileInfo(mFiles.at(currentFileIndex)).fileName());
             changed = true;
-            Q_EMIT infoMessage(this, tr("Sending %1").arg(mCurrentFileName));
+            Q_EMIT infoMessage(this, tr("Sending %1").arg(currentFileName()));
         }
     }
 
@@ -225,17 +213,12 @@ void TaildropSendJob::onWorkerFinished(qsizetype numFilesSent, const QString &er
     mProgressTimer->stop();
     updateProgress();
 
-    if (!errorMsg.isEmpty()) {
-        const QString file = numFilesSent < mFiles.size() ? QFileInfo(mFiles.at(numFilesSent)).fileName() : QString();
-        qCWarning(Logging::Taildrop) << "Failed to send" << file << "to" << mPeerName << ":" << errorMsg;
-        setError(KJob::UserDefinedError);
-        setErrorText(tr("Failed to send %1 to %2: %3").arg(file, mPeerName, errorMsg));
-        mErrorMessage = errorMsg;
-        // Outlive result(), so that the UI can keep showing the failure until the job is dismissed.
-        setAutoDelete(false);
-        Q_EMIT failedChanged();
-    } else {
+    const QString file = numFilesSent < mFiles.size() ? QFileInfo(mFiles.at(numFilesSent)).fileName() : QString();
+    if (errorMsg.isEmpty()) {
         qCInfo(Logging::Taildrop) << "Sent" << numFilesSent << "file(s) to" << mPeerName;
+        emitResult();
+        return;
     }
-    emitResult();
+    qCWarning(Logging::Taildrop) << "Failed to send" << file << "to" << mPeerName << ":" << errorMsg;
+    fail(tr("Failed to send %1 to %2: %3").arg(file, mPeerName, errorMsg), errorMsg);
 }

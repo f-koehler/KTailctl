@@ -17,6 +17,14 @@ target_sources(
         taildrop_send_job.cpp
         taildrop_sender.hpp
         taildrop_sender.cpp
+        taildrop_receive_job.hpp
+        taildrop_receive_job.cpp
+        taildrop_receiver.hpp
+        taildrop_receiver.cpp
+        taildrop_receive_files.hpp
+        taildrop_receive_files.cpp
+        taildrop_job.hpp
+        taildrop_job.cpp
         ${CMAKE_CURRENT_BINARY_DIR}/logging_taildrop.cpp
 )
 target_include_directories(

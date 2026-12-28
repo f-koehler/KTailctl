@@ -31,6 +31,16 @@ Name=Taildrop files sent
 Comment=Files were sent to another device using Taildrop
 Action=Popup
 
+[Event/taildrop-received]
+Name=Taildrop files received
+Comment=Files from another device were saved
+Action=Popup
+
+[Event/taildrop-receive-failed]
+Name=Taildrop receive failed
+Comment=Receiving files from another device failed
+Action=Popup
+
 [Event/taildrop-failed]
 Name=Taildrop send failed
 Comment=Sending files to another device using Taildrop failed

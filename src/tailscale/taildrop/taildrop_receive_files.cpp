@@ -1,0 +1,173 @@
+#include "taildrop_receive_files.hpp"
+
+#include <QByteArray>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QRandomGenerator>
+#include <array>
+#include <cerrno>
+#include <cstdio>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace
+{
+constexpr int MaxNumberedNames = 99;
+
+auto tr(const char *text) -> QString
+{
+    return QCoreApplication::translate("Taildrop", text);
+}
+
+auto errnoMessage(int error) -> QString
+{
+    return qt_error_string(error);
+}
+
+// Exclusive copy for filesystems without hard links. Returns 0 or an errno value. Unlike QFile::copy() it can be interrupted and reaches the disk.
+auto copyNewFile(const QByteArray &source, const QByteArray &target, const std::stop_token &stop) -> int
+{
+    const int input = ::open(source.constData(), O_RDONLY | O_CLOEXEC);
+    if (input < 0) {
+        return errno;
+    }
+    const int output = ::open(target.constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+    if (output < 0) {
+        const int error = errno;
+        ::close(input);
+        return error;
+    }
+
+    int error = 0;
+    std::array<char, 64 * 1024> buffer{};
+    while (error == 0) {
+        if (stop.stop_requested()) {
+            error = ECANCELED;
+            break;
+        }
+        const ssize_t read = ::read(input, buffer.data(), buffer.size());
+        if (read == 0) {
+            break;
+        }
+        if (read < 0) {
+            error = errno;
+            break;
+        }
+        for (ssize_t done = 0; done < read && error == 0;) {
+            const ssize_t written = ::write(output, buffer.data() + done, static_cast<size_t>(read - done));
+            if (written < 0) {
+                error = errno;
+            } else {
+                done += written;
+            }
+        }
+    }
+    if (error == 0 && ::fsync(output) != 0) {
+        error = errno;
+    }
+    if (::close(output) != 0 && error == 0) {
+        error = errno;
+    }
+    ::close(input);
+    if (error != 0) {
+        ::unlink(target.constData());
+    }
+    return error;
+}
+
+// The new name has to survive a power cut too, because the inbox copy is deleted next.
+auto syncDirectory(const QString &directory) -> int
+{
+    const int fd = ::open(QFile::encodeName(directory).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0) {
+        return errno;
+    }
+    // Some filesystems cannot sync directories and say EINVAL.
+    const int error = (::fsync(fd) != 0 && errno != EINVAL) ? errno : 0;
+    ::close(fd);
+    return error;
+}
+} // namespace
+
+namespace Taildrop
+{
+auto isSafeFileName(const QString &name) -> bool
+{
+    return !name.isEmpty() && name != QLatin1String(".") && name != QLatin1String("..") && !name.contains(u'/') && !name.contains(u'\\')
+        && !name.contains(QChar(u'\0'));
+}
+
+auto numberedName(const QString &name, int number) -> QString
+{
+    const qsizetype dot = name.lastIndexOf(u'.');
+    const qsizetype split = dot > 0 ? dot : name.size();
+    return name.left(split) + QStringLiteral(" (%1)").arg(number) + name.mid(split);
+}
+
+auto pathExists(const QString &path) -> bool
+{
+    struct stat info{};
+    return ::lstat(QFile::encodeName(path).constData(), &info) == 0;
+}
+
+auto createPartFile(const QString &directory) -> std::expected<QString, QString>
+{
+    const QString path = QDir(directory).filePath(QStringLiteral(".ktailctl-receive-%1.part").arg(QRandomGenerator::global()->generate64(), 0, 36));
+    const int fd = ::open(QFile::encodeName(path).constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        return std::unexpected(tr("Cannot create a file in %1: %2").arg(directory, errnoMessage(errno)));
+    }
+    ::close(fd);
+    return path;
+}
+
+auto commitFile(const QString &partPath, const QString &directory, const QString &name, ConflictStrategy strategy, const std::stop_token &stop)
+    -> std::expected<QString, QString>
+{
+    const QByteArray source = QFile::encodeName(partPath);
+    const QDir dir(directory);
+    const auto failure = [&name](const QString &reason) {
+        return std::unexpected(tr("Cannot save %1: %2").arg(name, reason));
+    };
+    const auto synced = [&](const QString &path) -> std::expected<QString, QString> {
+        if (const int error = syncDirectory(directory); error != 0) {
+            return failure(errnoMessage(error));
+        }
+        return path;
+    };
+
+    if (strategy == ConflictStrategy::Overwrite) {
+        const QString path = dir.filePath(name);
+        // rename() replaces the directory entry, so a symlink at the name is not followed.
+        if (std::rename(source.constData(), QFile::encodeName(path).constData()) != 0) {
+            return failure(errnoMessage(errno));
+        }
+        return synced(path);
+    }
+
+    const int attempts = strategy == ConflictStrategy::Rename ? MaxNumberedNames : 0;
+    for (int number = 0; number <= attempts; ++number) {
+        const QString path = dir.filePath(number == 0 ? name : numberedName(name, number));
+        const QByteArray target = QFile::encodeName(path);
+        // Not QFile::link(), which makes a symlink.
+        int error = ::link(source.constData(), target.constData()) == 0 ? 0 : errno;
+        if (error != 0 && error != EEXIST) {
+            error = copyNewFile(source, target, stop);
+        }
+        if (error == 0) {
+            auto result = synced(path);
+            if (!result) {
+                // Left in place, every retry would add another copy.
+                ::unlink(target.constData());
+            }
+            return result;
+        }
+        if (error != EEXIST) {
+            return failure(errnoMessage(error));
+        }
+    }
+    return failure(tr("a file with this name exists already"));
+}
+} // namespace Taildrop

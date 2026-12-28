@@ -113,7 +113,7 @@ auto main(int argc, char *argv[]) -> int
     const KDBusService service(KDBusService::Unique);
     qCInfo(Logging::TailscaleMain) << "KDBusService name:" << service.serviceName();
 
-    auto *tailscale = new Tailscale();
+    auto *tailscale = new Tailscale(nullptr);
     Tailscale::setQmlInstance(tailscale);
     auto *util = new Util();
     Util::setQmlInstance(util);
@@ -153,6 +153,10 @@ auto main(int argc, char *argv[]) -> int
 
     new StatusNotifier(tailscale->status(), tailscale);
 
+    if (Config::taildropReceiveAutoStart()) {
+        tailscale->taildropReceiver()->start();
+    }
+
     // left-clicking the tray icon toggles the window, middle-clicking toggles tailscale
     auto *tray_icon = new TrayIcon(tailscale);
     tray_icon->setVisible(Config::enableTrayIcon());
@@ -186,8 +190,10 @@ auto main(int argc, char *argv[]) -> int
         KWindowSystem::activateWindow(window);
     });
 
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&engine]() {
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&engine, tailscale]() {
         engine.reset();
+        // Ends the receiver thread and cancels running sends, so neither holds up the shutdown.
+        delete tailscale;
     });
 
     return QApplication::exec();
