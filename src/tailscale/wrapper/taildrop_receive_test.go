@@ -159,27 +159,29 @@ func TestWaitingFiles(t *testing.T) {
 	})
 }
 
-func TestFetchFile(t *testing.T) {
-	// The caller creates the file that is written to.
-	dest := func(t *testing.T, content string) string {
-		t.Helper()
-		path := filepath.Join(t.TempDir(), "partial")
-		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		return path
+// destination creates the file that is written to, which is the caller's job.
+func destination(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "partial")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	contentIs := func(t *testing.T, path, want string) {
-		t.Helper()
-		got, err := os.ReadFile(filepath.Clean(path))
-		if err != nil || string(got) != want {
-			t.Errorf("%s contains %q, %v, want %q", path, got, err, want)
-		}
-	}
-	noProgress := func(int64) {}
+	return path
+}
 
+func contentIs(t *testing.T, path, want string) {
+	t.Helper()
+	got, err := os.ReadFile(filepath.Clean(path))
+	if err != nil || string(got) != want {
+		t.Errorf("%s contains %q, %v, want %q", path, got, err, want)
+	}
+}
+
+func noProgress(int64) {}
+
+func TestFetchFileProgress(t *testing.T) {
 	t.Run("copies the file and reports the progress", func(t *testing.T) {
-		path := dest(t, "")
+		path := destination(t, "")
 		var totals []int64
 		in := &fakeInbox{get: contentOf("hello world")}
 		if got := fetchFile(in, newJob(t, 2101), "hello.txt", path, func(total int64) { totals = append(totals, total) }); got.Error != "" {
@@ -195,30 +197,34 @@ func TestFetchFile(t *testing.T) {
 			}
 		}
 	})
+}
 
+func TestFetchFile(t *testing.T) {
 	t.Run("asks for the file by its name", func(t *testing.T) {
 		var asked string
 		in := &fakeInbox{get: func(_ context.Context, name string) (io.ReadCloser, int64, error) {
 			asked = name
 			return contentOf("x")(context.Background(), name)
 		}}
-		fetchFile(in, newJob(t, 2102), "a b.txt", dest(t, ""), noProgress)
+		fetchFile(in, newJob(t, 2102), "a b.txt", destination(t, ""), noProgress)
 		if asked != "a b.txt" {
 			t.Errorf("asked for %q", asked)
 		}
 	})
 
 	t.Run("replaces what is in the file", func(t *testing.T) {
-		path := dest(t, "much longer than what is received")
+		path := destination(t, "much longer than what is received")
 		in := &fakeInbox{get: contentOf("short")}
 		if got := fetchFile(in, newJob(t, 2103), "a", path, noProgress); got.Error != "" {
 			t.Fatalf("result = %+v", got)
 		}
 		contentIs(t, path, "short")
 	})
+}
 
+func TestFetchFileFails(t *testing.T) {
 	t.Run("fails if the body is shorter than announced", func(t *testing.T) {
-		path := dest(t, "")
+		path := destination(t, "")
 		in := &fakeInbox{get: func(context.Context, string) (io.ReadCloser, int64, error) {
 			return io.NopCloser(bytes.NewReader([]byte("01234"))), 10, nil
 		}}
@@ -231,7 +237,7 @@ func TestFetchFile(t *testing.T) {
 		in := &fakeInbox{get: func(context.Context, string) (io.ReadCloser, int64, error) {
 			return io.NopCloser(bytes.NewReader([]byte("0123456789"))), 5, nil
 		}}
-		if got := fetchFile(in, newJob(t, 2105), "a", dest(t, ""), noProgress); got.Error == "" {
+		if got := fetchFile(in, newJob(t, 2105), "a", destination(t, ""), noProgress); got.Error == "" {
 			t.Errorf("result = %+v, want a failure", got)
 		}
 	})
@@ -252,7 +258,7 @@ func TestFetchFile(t *testing.T) {
 			errorKindAccessDenied: &local.AccessDeniedError{},
 			errorKindOther:        errors.New("HTTP 404 Not Found"),
 		} {
-			path := dest(t, "untouched")
+			path := destination(t, "untouched")
 			in := &fakeInbox{get: func(context.Context, string) (io.ReadCloser, int64, error) { return nil, 0, err }}
 			if got := fetchFile(in, newJob(t, 2108), "a", path, noProgress); got.Kind != kind {
 				t.Errorf("result = %+v, want the kind %q", got, kind)
@@ -261,7 +267,9 @@ func TestFetchFile(t *testing.T) {
 			contentIs(t, path, "untouched")
 		}
 	})
+}
 
+func TestFetchFileCancel(t *testing.T) {
 	t.Run("cancelling interrupts the copy", func(t *testing.T) {
 		id := newJob(t, 2109)
 		started := make(chan struct{})
@@ -269,7 +277,7 @@ func TestFetchFile(t *testing.T) {
 		in := &fakeInbox{get: func(ctx context.Context, _ string) (io.ReadCloser, int64, error) {
 			return io.NopCloser(&stallingReader{ctx: ctx, onStall: func() { once.Do(func() { close(started) }) }}), 10, nil
 		}}
-		path := dest(t, "")
+		path := destination(t, "")
 		results := make(chan InboxResult, 1)
 		go func() { results <- fetchFile(in, id, "a", path, noProgress) }()
 
@@ -288,7 +296,7 @@ func TestFetchFile(t *testing.T) {
 	t.Run("cancelled before it starts", func(t *testing.T) {
 		id := newJob(t, 2110)
 		tailscaleTaildropCancel(id)
-		if got := fetchFile(&fakeInbox{}, id, "a", dest(t, ""), noProgress); got.Kind != errorKindCancelled {
+		if got := fetchFile(&fakeInbox{}, id, "a", destination(t, ""), noProgress); got.Kind != errorKindCancelled {
 			t.Errorf("result = %+v, want it to be cancelled", got)
 		}
 	})

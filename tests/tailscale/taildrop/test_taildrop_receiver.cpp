@@ -1,6 +1,3 @@
-// Plain string literals keep the test readable.
-#undef QT_NO_CAST_FROM_ASCII
-
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -26,16 +23,31 @@ using namespace std::chrono_literals;
 
 // --- The stub of the Go wrapper ------------------------------------------------------------------------------------------------------------------------------
 
+// The test binary does not link the Go library. Instead it defines the extern "C" functions below, so TaildropReceiver talks to Fake: an in-memory stand-in for
+// the inbox of tailscaled. The tests fill the inbox with deliver() and make calls fail by setting one of the *Kind members to an error kind of the Go API
+// ("other", "accessDenied"); an empty *Kind means the call succeeds.
+//
+// The receiver calls the wrapper from its own thread, while the test thread changes the Fake, so everything is guarded by mutex. Use locked() to access the
+// Fake while the receiver may be running; plain access is only safe before start() and after stop().
 namespace
 {
 struct Fake {
     std::mutex mutex;
+    // Notified whenever locked() changes something, to wake up a call that waits for a file, for a fetch to be unblocked or for its job to be cancelled.
     std::condition_variable changed;
+    // The inbox of tailscaled: file name to content.
     QMap<QString, QByteArray> inbox;
-    QString listKind, fetchKind, deleteKind; // non-empty makes the call fail
+    // When not empty, the call fails with this kind (and an error message built from it)
+    QString listKind; // tailscaleTaildropWaitingFiles
+    QString fetchKind; // tailscaleTaildropFetch
+    QString deleteKind; // tailscaleTaildropDeleteFile
+    // Makes tailscaleTaildropFetch hang until its job is cancelled, to test stopping during a transfer.
     bool blockFetch = false;
+    // Set once a fetch has started and never reset, so a test can wait for the receiver to be in the middle of one.
     bool fetching = false;
+    // Number of started fetches, to check that a file was (not) fetched again.
     int fetches = 0;
+    // Jobs cancelled by tailscaleTaildropCancel. Never cleared, because every job ID is only used once.
     std::set<quint64> cancelled;
 
     void reset()
@@ -45,9 +57,11 @@ struct Fake {
         listKind.clear();
         fetchKind.clear();
         deleteKind.clear();
-        blockFetch = fetching = false;
+        blockFetch = false;
+        fetching = false;
         fetches = 0;
     }
+    // Runs change while holding the mutex and wakes up the waiting calls so they see its effect.
     template<typename F>
     auto locked(F change)
     {
@@ -55,8 +69,15 @@ struct Fake {
         changed.notify_all();
         return change();
     }
-} fake;
+};
 
+auto fake() -> Fake &
+{
+    static Fake instance;
+    return instance;
+}
+
+// Builds the JSON reply the Go wrapper would return, see taildrop_receive.go. The caller owns the string, like with the real one.
 auto reply(const QString &kind, const QJsonArray &files = {}) -> char *
 {
     const QJsonObject object{{"files", files}, {"error", kind.isEmpty() ? QString() : "failed: " + kind}, {"kind", kind}};
@@ -70,42 +91,45 @@ auto text(const GoString *string) -> QString
 } // namespace
 
 extern "C" {
+// Like the real one: lists the inbox, but if it is empty and waitSeconds is positive, waits for a file. Unlike the real one, it never times out and waits for
+// a delivery, a failure to inject or the cancelling of the job, so tests must not rely on the receiver polling.
 char *tailscaleTaildropWaitingFiles(GoUint64 jobID, GoInt64 waitSeconds)
 {
-    std::unique_lock lock(fake.mutex);
+    std::unique_lock lock(fake().mutex);
     if (waitSeconds > 0) {
-        fake.changed.wait(lock, [&] {
-            return fake.cancelled.contains(jobID) || !fake.inbox.isEmpty() || !fake.listKind.isEmpty();
+        fake().changed.wait(lock, [jobID] {
+            return fake().cancelled.contains(jobID) || !fake().inbox.isEmpty() || !fake().listKind.isEmpty();
         });
     }
-    if (fake.cancelled.contains(jobID)) {
+    if (fake().cancelled.contains(jobID)) {
         return reply("cancelled");
     }
-    if (!fake.listKind.isEmpty()) {
-        return reply(fake.listKind);
+    if (!fake().listKind.isEmpty()) {
+        return reply(fake().listKind);
     }
     QJsonArray files;
-    for (auto it = fake.inbox.cbegin(); it != fake.inbox.cend(); ++it) {
+    for (auto it = fake().inbox.cbegin(); it != fake().inbox.cend(); ++it) {
         files.append(QJsonObject{{"name", it.key()}, {"size", it.value().size()}});
     }
     return reply({}, files);
 }
 
+// Writes the content of the file to destPath and reports its size as progress. The file stays in the inbox, like with the real one.
 char *tailscaleTaildropFetch(GoUint64 jobID, GoString *name, GoString *destPath, tailscale_taildrop_progress_callback callback, void *userdata)
 {
-    std::unique_lock lock(fake.mutex);
-    ++fake.fetches;
-    fake.fetching = true;
-    fake.changed.wait(lock, [&] {
-        return !fake.blockFetch || fake.cancelled.contains(jobID);
+    std::unique_lock lock(fake().mutex);
+    ++fake().fetches;
+    fake().fetching = true;
+    fake().changed.wait(lock, [jobID] {
+        return !fake().blockFetch || fake().cancelled.contains(jobID);
     });
-    if (fake.cancelled.contains(jobID)) {
+    if (fake().cancelled.contains(jobID)) {
         return reply("cancelled");
     }
-    if (!fake.fetchKind.isEmpty()) {
-        return reply(fake.fetchKind);
+    if (!fake().fetchKind.isEmpty()) {
+        return reply(fake().fetchKind);
     }
-    const QByteArray content = fake.inbox.value(text(name));
+    const QByteArray content = fake().inbox.value(text(name));
     QFile file(text(destPath));
     if (!file.open(QIODevice::WriteOnly) || file.write(content) != content.size()) {
         return reply("other");
@@ -116,23 +140,24 @@ char *tailscaleTaildropFetch(GoUint64 jobID, GoString *name, GoString *destPath,
 
 char *tailscaleTaildropDeleteFile(GoString *name)
 {
-    const std::scoped_lock lock(fake.mutex);
-    if (!fake.deleteKind.isEmpty()) {
-        return reply(fake.deleteKind);
+    const std::scoped_lock lock(fake().mutex);
+    if (!fake().deleteKind.isEmpty()) {
+        return reply(fake().deleteKind);
     }
-    fake.inbox.remove(text(name));
+    fake().inbox.remove(text(name));
     return reply({});
 }
 
 void tailscaleTaildropCancel(GoUint64 jobID)
 {
-    fake.locked([&] {
-        fake.cancelled.insert(jobID);
+    fake().locked([jobID] {
+        fake().cancelled.insert(jobID);
     });
 }
 
 void tailscaleTaildropRelease(GoUint64 /*jobID*/)
 {
+    // The fake keeps nothing per job that would have to be freed.
 }
 }
 
@@ -166,14 +191,14 @@ class TestTaildropReceiver : public QObject
     }
     void deliver(const QString &name, const QByteArray &data)
     {
-        fake.locked([&] {
-            fake.inbox.insert(name, data);
+        fake().locked([&name, &data] {
+            fake().inbox.insert(name, data);
         });
     }
     auto inboxSize() const -> int
     {
-        return fake.locked([] {
-            return static_cast<int>(fake.inbox.size());
+        return fake().locked([] {
+            return static_cast<int>(fake().inbox.size());
         });
     }
     auto jobs() const -> int
@@ -195,7 +220,7 @@ private Q_SLOTS:
 
     void init()
     {
-        fake.reset();
+        fake().reset();
         mDir = std::make_unique<QTemporaryDir>();
         Config::self()->setTaildropReceiveDirectory(mDir->path());
         Config::self()->setTaildropReceiveConflictStrategy(Strategy::Rename);
@@ -222,7 +247,7 @@ private Q_SLOTS:
     // Linking across filesystems fails like linking on a filesystem without hard links.
     void copiesWhereItCannotLink()
     {
-        QTemporaryDir other("/dev/shm/ktailctl-test-XXXXXX");
+        QTemporaryDir other("/dev/shm/ktailctl-test-XXXXXX"); // NOSONAR: QTemporaryDir creates a private directory
         if (!other.isValid()) {
             QSKIP("no /dev/shm");
         }
@@ -282,7 +307,7 @@ private Q_SLOTS:
         QTRY_VERIFY(failedJob());
         QTest::qWait(100);
         QCOMPARE(jobs(), 1); // retries are silent
-        QCOMPARE(fake.fetches, 0);
+        QCOMPARE(fake().fetches, 0);
         QVERIFY(QFile::remove(path("a.txt")));
         QTRY_COMPARE(content("a.txt"), "new");
         QTRY_COMPARE(jobs(), 0); // the stale failure is gone
@@ -293,7 +318,7 @@ private Q_SLOTS:
         deliver("../evil", "x");
         mReceiver->start();
         QTRY_VERIFY(failedJob());
-        QCOMPARE(fake.fetches, 0);
+        QCOMPARE(fake().fetches, 0);
         QVERIFY(entries().isEmpty());
         mReceiver->jobModel()->at(0)->dismiss();
         QCOMPARE(jobs(), 0);
@@ -301,13 +326,13 @@ private Q_SLOTS:
 
     void retriesAFailedFetch()
     {
-        fake.fetchKind = "other";
+        fake().fetchKind = "other";
         deliver("a.txt", "x");
         mReceiver->start();
         QTRY_VERIFY(failedJob());
         QVERIFY(entries().isEmpty()); // no part file left behind
-        fake.locked([] {
-            fake.fetchKind.clear();
+        fake().locked([] {
+            fake().fetchKind.clear();
         });
         QTRY_COMPARE(content("a.txt"), "x");
         QTRY_COMPARE(jobs(), 0);
@@ -315,30 +340,30 @@ private Q_SLOTS:
 
     void failedDeleteDoesNotSaveAgain()
     {
-        fake.deleteKind = "other";
+        fake().deleteKind = "other";
         deliver("a.txt", "x");
         mReceiver->start();
         QTRY_COMPARE(content("a.txt"), "x");
         QTest::qWait(150);
         QCOMPARE(entries(), QStringList({"a.txt"}));
-        QCOMPARE(fake.locked([] {
-            return fake.fetches;
+        QCOMPARE(fake().locked([] {
+            return fake().fetches;
         }),
                  1);
-        fake.locked([] {
-            fake.deleteKind.clear();
+        fake().locked([] {
+            fake().deleteKind.clear();
         });
         QTRY_COMPARE(inboxSize(), 0);
     }
 
     void stopDuringAFetchLeavesNothing()
     {
-        fake.blockFetch = true;
+        fake().blockFetch = true;
         deliver("a.txt", "x");
         mReceiver->start();
         QTRY_COMPARE(jobs(), 1);
-        QTRY_VERIFY(fake.locked([] {
-            return fake.fetching;
+        QTRY_VERIFY(fake().locked([] {
+            return fake().fetching;
         }));
         mReceiver->stop();
         QCOMPARE(jobs(), 0);
@@ -350,7 +375,7 @@ private Q_SLOTS:
     void stopInterruptsThePause()
     {
         mReceiver = std::make_unique<TaildropReceiver>(nullptr, 1h);
-        fake.listKind = "other";
+        fake().listKind = "other";
         mReceiver->start();
         QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Error);
         QVERIFY(mReceiver->running());
@@ -360,22 +385,22 @@ private Q_SLOTS:
 
     void recoversFromInboxErrors()
     {
-        fake.listKind = "other";
+        fake().listKind = "other";
         mReceiver->start();
         QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Error);
-        fake.locked([] {
-            fake.listKind.clear();
+        fake().locked([] {
+            fake().listKind.clear();
         });
         QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
     }
 
     void accessDeniedEndsTheLoopUntilRetried()
     {
-        fake.listKind = "accessDenied";
+        fake().listKind = "accessDenied";
         mReceiver->start();
         QTRY_VERIFY(!mReceiver->running());
         QCOMPARE(mReceiver->state(), TaildropReceiver::State::Error);
-        fake.listKind.clear();
+        fake().listKind.clear();
         mReceiver->retryIfDenied();
         QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
     }

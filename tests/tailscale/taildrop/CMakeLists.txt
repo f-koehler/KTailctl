@@ -48,3 +48,5 @@ target_include_directories(
         ${_taildrop}
         ${CMAKE_CURRENT_BINARY_DIR}
 )
+# Plain string literals keep the test readable.
+target_compile_options(test_taildrop_receiver PRIVATE -UQT_NO_CAST_FROM_ASCII)

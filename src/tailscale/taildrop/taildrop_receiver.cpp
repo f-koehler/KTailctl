@@ -324,7 +324,7 @@ private:
     bool mEnded = false;
     QHash<Key, RememberedFile> mRemembered;
     std::mutex mMutex;
-    std::condition_variable_any mWakeUp;
+    std::condition_variable_any mWakeUp; // NOSONAR: std::condition_variable cannot wait on a std::stop_token
 };
 } // namespace Taildrop
 
