@@ -60,11 +60,11 @@
           <label>Whether to auto-start the taildrop receiver</label>
           <default>false</default>
       </entry>
-      <entry name="taildropReceiveDirectory" type="Path">
-          <label>Directory for taildrop receiver to store files in</label>
+      <entry name="taildropReceiveDirectory" type="Url">
+          <label>Directory for taildrop receiver to store files in.</label>
           <default code="true">
               [] {
-                  return QDir(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).filePath(QStringLiteral("Taildrop"));
+                  return QUrl::fromLocalFile(QDir(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).filePath(QStringLiteral("Taildrop")));
               }()
           </default>
       </entry>

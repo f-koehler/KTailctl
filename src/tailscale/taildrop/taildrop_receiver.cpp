@@ -184,7 +184,7 @@ private:
     [[nodiscard]] auto checkDirectory() const -> QString
     {
         // Only the default is created: a directory the user chose may be on a disk that is not mounted.
-        if (mDirectory == Config::self()->defaultTaildropReceiveDirectoryValue()) {
+        if (mDirectory == Config::self()->defaultTaildropReceiveDirectoryValue().toLocalFile()) {
             QDir().mkpath(mDirectory);
         }
         if (!QDir::isAbsolutePath(mDirectory) || !QDir(mDirectory).exists()) {
@@ -369,11 +369,13 @@ void TaildropReceiver::start()
     setState(State::Starting);
     mProgressTimer->start();
 
-    mThread = std::jthread(
-        [this, directory = Config::taildropReceiveDirectory(), strategy = Config::taildropReceiveConflictStrategy(), pause = mRetryPause, run = mRun](
-            std::stop_token stop) {
-            Taildrop::ReceiveLoop(this, directory, strategy, pause, run, std::move(stop)).run();
-        });
+    mThread = std::jthread([this,
+                            directory = Config::taildropReceiveDirectory().toLocalFile(),
+                            strategy = Config::taildropReceiveConflictStrategy(),
+                            pause = mRetryPause,
+                            run = mRun](std::stop_token stop) {
+        Taildrop::ReceiveLoop(this, directory, strategy, pause, run, std::move(stop)).run();
+    });
 }
 
 void TaildropReceiver::stop()

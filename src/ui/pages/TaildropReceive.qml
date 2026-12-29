@@ -76,13 +76,13 @@ Kirigami.ScrollablePage {
                 id: targetDirectoryDialog
                 title: "Taildrop target directory"
                 parentWindow: page.Window.window
-                onAccepted: KTailctl.Config.taildropReceiveDirectory = KTailctl.Util.urlToPath(targetDirectoryDialog.selectedFolder)
+                onAccepted: KTailctl.Config.taildropReceiveDirectory = targetDirectoryDialog.selectedFolder
             }
 
             FormCard.FormButtonDelegate {
                 text: "Target directory"
                 enabled: page.isOperator
-                description: KTailctl.Config.taildropReceiveDirectory
+                description: KTailctl.Util.urlToPath(KTailctl.Config.taildropReceiveDirectory)
                 trailingLogo.source: "fileopen"
                 onClicked: targetDirectoryDialog.open()
             }

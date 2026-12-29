@@ -222,7 +222,7 @@ private Q_SLOTS:
     {
         fake().reset();
         mDir = std::make_unique<QTemporaryDir>();
-        Config::self()->setTaildropReceiveDirectory(mDir->path());
+        Config::self()->setTaildropReceiveDirectory(QUrl::fromLocalFile(mDir->path()));
         Config::self()->setTaildropReceiveConflictStrategy(Strategy::Rename);
         mReceiver = std::make_unique<TaildropReceiver>(nullptr, 20ms);
     }
@@ -407,10 +407,10 @@ private Q_SLOTS:
 
     void restartsOnANewDirectory()
     {
-        Config::self()->setTaildropReceiveDirectory(path("missing"));
+        Config::self()->setTaildropReceiveDirectory(QUrl::fromLocalFile(path("missing")));
         mReceiver->start();
         QTRY_VERIFY(!mReceiver->running() && mReceiver->state() == TaildropReceiver::State::Error);
-        Config::self()->setTaildropReceiveDirectory(mDir->path());
+        Config::self()->setTaildropReceiveDirectory(QUrl::fromLocalFile(mDir->path()));
         QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
     }
 };
