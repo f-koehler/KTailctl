@@ -70,7 +70,7 @@ void qml_register_types_org_fkoehler_KTailctl();
 auto main(int argc, char *argv[]) -> int
 {
     disableQmlDiskCache();
-    const QApplication app(argc, argv);
+    QApplication app(argc, argv);
 
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/logo.svg")));
 
@@ -113,8 +113,8 @@ auto main(int argc, char *argv[]) -> int
     const KDBusService service(KDBusService::Unique);
     qCInfo(Logging::TailscaleMain) << "KDBusService name:" << service.serviceName();
 
-    auto *tailscale = new Tailscale(nullptr);
-    Tailscale::setQmlInstance(tailscale);
+    const auto tailscale = std::make_unique<Tailscale>(nullptr);
+    Tailscale::setQmlInstance(tailscale.get());
     auto *util = new Util();
     Util::setQmlInstance(util);
     auto *tray_icon_themes = new TrayIconThemes();
@@ -151,16 +151,16 @@ auto main(int argc, char *argv[]) -> int
         window->show();
     }
 
-    new StatusNotifier(tailscale->status(), tailscale);
+    new StatusNotifier(tailscale->status(), tailscale.get());
 
     if (Config::taildropReceiveAutoStart()) {
         tailscale->taildropReceiver()->start();
     }
 
     // left-clicking the tray icon toggles the window, middle-clicking toggles tailscale
-    auto *tray_icon = new TrayIcon(tailscale);
+    auto *tray_icon = new TrayIcon(tailscale.get(), &app);
     tray_icon->setVisible(Config::enableTrayIcon());
-    QObject::connect(tray_icon, &QSystemTrayIcon::activated, tray_icon, [window, tailscale](const QSystemTrayIcon::ActivationReason &reason) {
+    QObject::connect(tray_icon, &QSystemTrayIcon::activated, tray_icon, [window, tailscale = tailscale.get()](const QSystemTrayIcon::ActivationReason &reason) {
         switch (reason) {
         case QSystemTrayIcon::ActivationReason::Trigger:
         case QSystemTrayIcon::ActivationReason::DoubleClick:
@@ -190,10 +190,8 @@ auto main(int argc, char *argv[]) -> int
         KWindowSystem::activateWindow(window);
     });
 
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&engine, tailscale]() {
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [&engine]() {
         engine.reset();
-        // Ends the receiver thread and cancels running sends, so neither holds up the shutdown.
-        delete tailscale;
     });
 
     return QApplication::exec();
