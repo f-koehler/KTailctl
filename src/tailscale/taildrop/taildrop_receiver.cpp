@@ -3,6 +3,7 @@
 #include <KNotification>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -10,6 +11,7 @@
 #include <QLoggingCategory>
 #include <QMetaObject>
 #include <QScopeGuard>
+#include <QStorageInfo>
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
@@ -189,6 +191,9 @@ private:
         }
         if (!QDir::isAbsolutePath(mDirectory) || !QDir(mDirectory).exists()) {
             return QCoreApplication::translate("Taildrop", "The download directory %1 does not exist").arg(mDirectory);
+        }
+        if (QFileInfo::exists(QStringLiteral("/.flatpak-info")) && QStorageInfo(mDirectory).fileSystemType() == "tmpfs") {
+            return QCoreApplication::translate("Taildrop", "Choose a download directory, files in %1 would be lost").arg(mDirectory);
         }
         const auto probe = createPartFile(mDirectory);
         if (!probe) {
