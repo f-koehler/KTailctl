@@ -12,6 +12,7 @@ finish-args:
   - --share=network
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=/run/tailscale:ro
+  - --env=PLASMA_INTEGRATION_USE_PORTAL=1
 build-options:
   env:
     GOTOOLCHAIN: local
