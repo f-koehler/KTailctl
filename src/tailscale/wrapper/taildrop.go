@@ -127,7 +127,7 @@ func tailscaleTaildropSendFile(jobID uint64, peerID, path *string, callback C.ta
 		return C.CString("no peer given")
 	}
 	if path == nil || *path == "" {
-		return C.CString("no file given")
+		return C.CString(errNoFile)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())

@@ -64,6 +64,8 @@ type InboxResult struct {
 	Kind  string      `json:"kind"`
 }
 
+const errNoFile = "no file given"
+
 // deleteTimeout limits how long removing a file from the inbox may take
 const deleteTimeout = 3 * time.Second
 
@@ -131,7 +133,7 @@ func (r *countingReader) Read(buf []byte) (int, error) {
 func fetchFile(in Inbox, jobID uint64, name, destPath string, onProgress func(total int64)) InboxResult {
 	// An empty name would fetch the listing of the inbox instead of a file.
 	if name == "" {
-		return inboxError("no file given")
+		return inboxError(errNoFile)
 	}
 	if destPath == "" {
 		return inboxError("no destination given")
@@ -176,7 +178,7 @@ func fetchFile(in Inbox, jobID uint64, name, destPath string, onProgress func(to
 // deleteFile removes a file from the inbox. It is not tied to a job, see deleteTimeout.
 func deleteFile(in Inbox, name string, timeout time.Duration) InboxResult {
 	if name == "" {
-		return inboxError("no file given")
+		return inboxError(errNoFile)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -231,7 +233,7 @@ func tailscaleTaildropFetch(jobID uint64, name, destPath *string, callback C.tai
 //export tailscaleTaildropDeleteFile
 func tailscaleTaildropDeleteFile(name *string) *C.char {
 	if name == nil {
-		return inboxResultJSON(inboxError("no file given"))
+		return inboxResultJSON(inboxError(errNoFile))
 	}
 	return inboxResultJSON(deleteFile(&client, *name, deleteTimeout))
 }
