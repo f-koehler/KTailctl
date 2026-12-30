@@ -123,7 +123,7 @@ private:
     QStringList mSavedNotPosted;
     QStringList mFailedNotPosted;
     std::shared_ptr<ReceiveState> mRun; // of the current run
-    std::jthread mThread;
+    std::jthread mThread; // of the latest run, which may still be finishing after mRun is gone. Last member, so that it is joined first.
 };
 } // namespace Taildrop
 

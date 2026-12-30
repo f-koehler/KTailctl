@@ -77,7 +77,12 @@ void Receiver::start()
                             directory = Config::taildropReceiveDirectory().toLocalFile(),
                             strategy = Config::taildropReceiveConflictStrategy(),
                             pause = mRetryPause,
-                            run = mRun](std::stop_token stop) {
+                            run = mRun,
+                            previous = std::move(mThread)](std::stop_token stop) mutable {
+        // A stopped run may still be blocked in the filesystem. Runs must not overlap, so wait for it here rather than on the UI thread.
+        if (previous.joinable()) {
+            previous.join();
+        }
         ReceiveLoop(this, directory, strategy, pause, run, std::move(stop)).run();
     });
 }
@@ -111,8 +116,6 @@ void Receiver::halt()
     }
     mThread.request_stop();
     tailscaleTaildropCancel(mRun->id); // interrupts the call in flight
-    mThread.join();
-    tailscaleTaildropRelease(mRun->id);
     mRun.reset();
     mProgressTimer->stop();
     if (mCurrentJob) {

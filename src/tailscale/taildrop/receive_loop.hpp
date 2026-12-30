@@ -8,7 +8,15 @@
 
 namespace Taildrop
 {
+// Shared by the receiver and the thread of the run, so that the job is released when both are done with it.
 struct ReceiveState {
+    ReceiveState() = default;
+    ~ReceiveState();
+    ReceiveState(const ReceiveState &) = delete;
+    ReceiveState(ReceiveState &&) = delete;
+    auto operator=(const ReceiveState &) -> ReceiveState & = delete;
+    auto operator=(ReceiveState &&) -> ReceiveState & = delete;
+
     const quint64 id = nextJobId();
     std::atomic<qint64> bytes{0}; // of the file being fetched, updated from a Go thread
 };

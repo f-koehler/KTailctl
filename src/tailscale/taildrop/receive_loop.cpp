@@ -15,6 +15,11 @@ extern "C" void taildropReceiveProgressCallback(void *userdata, int64_t bytes)
     static_cast<ReceiveState *>(userdata)->bytes.store(bytes);
 }
 
+ReceiveState::~ReceiveState()
+{
+    tailscaleTaildropRelease(id);
+}
+
 namespace
 {
 constexpr std::chrono::seconds ListWait{3600};
@@ -39,6 +44,9 @@ ReceiveLoop::ReceiveLoop(Receiver *receiver,
 
 void ReceiveLoop::run()
 {
+    if (mStop.stop_requested()) {
+        return;
+    }
     mStartTime = QDateTime::currentDateTime();
     if (const QString error = checkDirectory(); !error.isEmpty()) {
         end(error, false);

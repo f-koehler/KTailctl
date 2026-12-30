@@ -55,6 +55,8 @@ struct Fake {
     QByteArray arrivesOnLostDelete;
     // Makes tailscaleTaildropFetch hang until its job is cancelled, to test stopping during a transfer.
     bool blockFetch = false;
+    // Makes tailscaleTaildropDeleteFile hang regardless of cancelling, like a worker stuck in the filesystem.
+    bool blockDelete = false;
     // Set once a fetch has started and never reset, so a test can wait for the receiver to be in the middle of one.
     bool fetching = false;
     // Number of started fetches, to check that a file was (not) fetched again.
@@ -73,6 +75,7 @@ struct Fake {
         profile = "first";
         switchOnFetch.clear();
         blockFetch = false;
+        blockDelete = false;
         fetching = false;
         fetches = 0;
     }
@@ -158,7 +161,10 @@ char *tailscaleTaildropFetch(GoUint64 jobID, GoString *name, int dest, tailscale
 
 char *tailscaleTaildropDeleteFile(GoString *name, GoString *profile)
 {
-    const std::scoped_lock lock(fake().mutex);
+    std::unique_lock lock(fake().mutex);
+    fake().changed.wait(lock, [] {
+        return !fake().blockDelete;
+    });
     if (text(profile) != fake().profile) {
         return reply("other");
     }
@@ -416,9 +422,27 @@ private Q_SLOTS:
         }));
         mReceiver->stop();
         QCOMPARE(jobs(), 0);
-        QVERIFY(entries().isEmpty());
+        QTRY_VERIFY(entries().isEmpty());
         QCOMPARE(inboxSize(), 1);
         QCOMPARE(mReceiver->state(), Receiver::State::Stopped);
+    }
+
+    void stopDoesNotWaitForABlockedWorker()
+    {
+        fake().blockDelete = true;
+        deliver("a.txt", "x");
+        mReceiver->start();
+        QTRY_COMPARE(content("a.txt"), "x");
+        mReceiver->stop(); // would hang the test if it joined the worker
+        QVERIFY(!mReceiver->running());
+        mReceiver->start();
+        QTest::qWait(100);
+        QCOMPARE(mReceiver->state(), Receiver::State::Starting); // the runs do not overlap
+        fake().locked([] {
+            fake().blockDelete = false;
+        });
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Waiting);
+        QCOMPARE(inboxSize(), 0);
     }
 
     void stopInterruptsThePause()
