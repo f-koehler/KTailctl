@@ -241,6 +241,7 @@ void ReceiveLoop::remove(const InboxFile &file, const QString &savedAs)
 
 void ReceiveLoop::failed(const InboxFile &file, const QString &error, bool announce, bool backoff)
 {
+    // cppcheck-suppress variableScope
     RememberedFile &entry = mRemembered[{file.name, file.size}];
     if (backoff) {
         backOff(entry);

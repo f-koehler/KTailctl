@@ -103,7 +103,7 @@ private:
     void onFileFailed(const QString &name, qint64 size, const QString &error, bool notify);
     void onLoopEnded(const QString &error, bool accessDenied);
 
-    void setState(State state, const QString &error = {});
+    void setState(State newState, const QString &error = {});
     void halt();
     auto createJob(const QString &name, qint64 size) -> ReceiveJob *;
     void removeJob(ReceiveJob *job);

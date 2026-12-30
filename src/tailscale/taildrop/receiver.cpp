@@ -124,12 +124,12 @@ void Receiver::halt()
     }
 }
 
-void Receiver::setState(State state, const QString &error)
+void Receiver::setState(State newState, const QString &error)
 {
-    if (state == mState && error == mLastError) {
+    if (newState == mState && error == mLastError) {
         return;
     }
-    mState = state;
+    mState = newState;
     mLastError = error;
     Q_EMIT stateChanged();
 }

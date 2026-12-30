@@ -53,11 +53,11 @@ void Job::setCurrentFileName(const QString &name)
     }
 }
 
-void Job::fail(const QString &errorText, const QString &errorMessage)
+void Job::fail(const QString &errorText, const QString &message)
 {
     setError(KJob::UserDefinedError);
     setErrorText(errorText);
-    mErrorMessage = errorMessage;
+    mErrorMessage = message;
     setAutoDelete(false);
     Q_EMIT failedChanged();
     emitResult();

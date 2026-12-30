@@ -51,7 +51,7 @@ Q_SIGNALS:
 
 protected:
     void setCurrentFileName(const QString &name);
-    void fail(const QString &errorText, const QString &errorMessage);
+    void fail(const QString &errorText, const QString &message);
 
 private:
     QString mCurrentFileName;
