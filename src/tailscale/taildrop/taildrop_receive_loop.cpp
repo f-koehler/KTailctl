@@ -1,0 +1,257 @@
+#include "taildrop_receive_loop.hpp"
+#include "go_string.hpp"
+#include "logging_taildrop.hpp"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStorageInfo>
+#include <chrono>
+
+extern "C" void taildropReceiveProgressCallback(void *userdata, int64_t bytes)
+{
+    static_cast<Taildrop::ReceiveState *>(userdata)->bytes.store(bytes);
+}
+
+namespace
+{
+constexpr std::chrono::seconds ListWait{3600};
+constexpr int MaxBackoffFactor = 60; // 5 minutes
+}
+
+namespace Taildrop
+{
+
+TaildropReceiveLoop::TaildropReceiveLoop(TaildropReceiver *receiver,
+                                         QString directory,
+                                         ConflictStrategy strategy,
+                                         std::chrono::milliseconds retryPause,
+                                         std::shared_ptr<ReceiveState> run,
+                                         std::stop_token stop)
+    : mReceiver(receiver)
+    , mDirectory(std::move(directory))
+    , mStrategy(strategy)
+    , mRetryPause(retryPause)
+    , mRun(std::move(run))
+    , mStop(std::move(stop))
+    , mStartTime(QDateTime::currentDateTime())
+{
+}
+
+void TaildropReceiveLoop::run()
+{
+    mStartTime = QDateTime::currentDateTime();
+    if (const QString error = checkDirectory(); !error.isEmpty()) {
+        end(error, false);
+        return;
+    }
+
+    std::chrono::seconds wait{0}; // to learn quickly whether the inbox is usable
+    while (!mEnded && !mStop.stop_requested()) {
+        const InboxResult listing = parseResult(tailscaleTaildropWaitingFiles(mRun->id, wait.count()));
+        if (mStop.stop_requested() || listing.kind == u"cancelled") {
+            return;
+        }
+        if (listing.kind == u"accessDenied") {
+            end(listing.error, true);
+            return;
+        }
+        if (!listing.error.isEmpty()) {
+            setState(TaildropReceiver::State::Error, listing.error);
+            pause();
+            wait = std::chrono::seconds{0};
+            continue;
+        }
+
+        forgetGone(listing.files);
+        setState(TaildropReceiver::State::Waiting);
+        for (const InboxFile &file : listing.files) {
+            if (mEnded || mStop.stop_requested()) {
+                return;
+            }
+            receive(file);
+            setState(TaildropReceiver::State::Waiting);
+        }
+
+        // Files that are left over keep a blocking wait from blocking.
+        if (mRemembered.isEmpty()) {
+            wait = ListWait;
+        } else {
+            pause();
+            wait = std::chrono::seconds{0};
+        }
+    }
+}
+
+void TaildropReceiveLoop::setState(TaildropReceiver::State state, const QString &error)
+{
+    post([state, error](TaildropReceiver &receiver) {
+        receiver.setState(state, error);
+    });
+}
+
+void TaildropReceiveLoop::end(const QString &error, bool accessDenied)
+{
+    mEnded = true;
+    post([error, accessDenied](TaildropReceiver &receiver) {
+        receiver.onLoopEnded(error, accessDenied);
+    });
+}
+
+[[nodiscard]] auto TaildropReceiveLoop::checkDirectory() const -> QString
+{
+    // Only the default is created: a directory the user chose may be on a disk that is not mounted.
+    if (mDirectory == Config::self()->defaultTaildropReceiveDirectoryValue().toLocalFile()) {
+        QDir().mkpath(mDirectory);
+    }
+    if (!QDir::isAbsolutePath(mDirectory) || !QDir(mDirectory).exists()) {
+        return QCoreApplication::translate("Taildrop", "The download directory %1 does not exist").arg(mDirectory);
+    }
+    if (QFileInfo::exists(QStringLiteral("/.flatpak-info")) && QStorageInfo(mDirectory).fileSystemType() == "tmpfs") {
+        return QCoreApplication::translate("Taildrop", "Choose a download directory, files in %1 would be lost").arg(mDirectory);
+    }
+    const auto probe = createPartFile(mDirectory);
+    if (!probe) {
+        return probe.error();
+    }
+    QFile::remove(*probe);
+
+    // remove old partial downloads
+    std::ranges::for_each(QDir(mDirectory).entryInfoList({QStringLiteral(".ktailctl-receive-*.part")}, QDir::Files | QDir::Hidden),
+                          [this](const QFileInfo &info) {
+                              if (info.lastModified() < mStartTime) {
+                                  QFile::remove(info.filePath());
+                              }
+                          });
+
+    return {};
+}
+
+void TaildropReceiveLoop::forgetGone(const QList<InboxFile> &files)
+{
+    mRemembered.removeIf([&files](const auto &entry) {
+        return std::ranges::none_of(files, [&entry](const InboxFile &file) {
+            return Key{file.name, file.size} == entry.key();
+        });
+    });
+}
+
+void TaildropReceiveLoop::receive(const InboxFile &file)
+{
+    const Key key{file.name, file.size};
+    const auto known = mRemembered.constFind(key);
+    if (known != mRemembered.cend()) {
+        if (known->saved) {
+            remove(file);
+            return;
+        }
+        if (std::chrono::steady_clock::now() < known->retryAt) {
+            return;
+        }
+    }
+    const bool announce = known == mRemembered.cend();
+
+    if (!isSafeFileName(file.name)) {
+        failed(file, QCoreApplication::translate("Taildrop", "Invalid file name"), announce, false);
+        return;
+    }
+    if (mStrategy == ConflictStrategy::Skip && pathExists(QDir(mDirectory).filePath(file.name))) {
+        failed(file, QCoreApplication::translate("Taildrop", "A file with this name exists already"), announce, false);
+        return;
+    }
+
+    mRun->bytes.store(0);
+    post([file](TaildropReceiver &receiver) {
+        receiver.onFileStarted(file.name, file.size);
+    });
+
+    const auto part = createPartFile(mDirectory);
+    if (!part) {
+        failed(file, part.error(), announce, true);
+        return;
+    }
+    const auto removePart = qScopeGuard([&part] {
+        QFile::remove(*part);
+    });
+
+    GoStringHolder name(file.name);
+    GoStringHolder path(*part);
+    const InboxResult fetched = parseResult(tailscaleTaildropFetch(mRun->id, name.get(), path.get(), &taildropReceiveProgressCallback, mRun.get()));
+    if (mStop.stop_requested() || fetched.kind == u"cancelled") {
+        return;
+    }
+    if (fetched.kind == u"accessDenied") {
+        end(fetched.error, true);
+        return;
+    }
+    if (!fetched.error.isEmpty()) {
+        failed(file, fetched.error, announce, true);
+        return;
+    }
+
+    const auto saved = commitFile(*part, mDirectory, file.name, mStrategy, mStop);
+    if (!saved) {
+        if (!mStop.stop_requested()) {
+            failed(file, saved.error(), announce, true);
+        }
+        return;
+    }
+    post([file](TaildropReceiver &receiver) {
+        receiver.onFileSaved(file.name, file.size);
+    });
+    remove(file);
+}
+
+void TaildropReceiveLoop::remove(const InboxFile &file)
+{
+    GoStringHolder name(file.name);
+    const InboxResult result = parseResult(tailscaleTaildropDeleteFile(name.get()));
+    if (result.error.isEmpty()) {
+        mRemembered.remove({file.name, file.size});
+        return;
+    }
+    qCWarning(Logging::Taildrop) << "Cannot remove" << file.name << "from the inbox:" << result.error;
+    mRemembered[{file.name, file.size}].saved = true;
+    if (result.kind == u"accessDenied") {
+        end(result.error, true);
+    }
+}
+
+void TaildropReceiveLoop::failed(const InboxFile &file, const QString &error, bool announce, bool backoff)
+{
+    RememberedFile &entry = mRemembered[{file.name, file.size}];
+    if (backoff) {
+        entry.delay = entry.delay.count() == 0 ? mRetryPause : std::min(entry.delay * 2, mRetryPause * MaxBackoffFactor);
+        entry.retryAt = std::chrono::steady_clock::now() + entry.delay;
+    }
+    qCWarning(Logging::Taildrop) << "Failed to receive" << file.name << ":" << error;
+    if (announce || backoff) {
+        post([file, error, announce](TaildropReceiver &receiver) {
+            receiver.onFileFailed(file.name, file.size, error, announce);
+        });
+    }
+}
+
+void TaildropReceiveLoop::pause()
+{
+    std::unique_lock lock(mMutex);
+    mWakeUp.wait_for(lock, mStop, mRetryPause, [] {
+        return false;
+    });
+}
+
+auto TaildropReceiveLoop::parseResult(char *json) -> TaildropReceiveLoop::InboxResult
+{
+    const std::unique_ptr<char, decltype(&free)> owner(json, &free);
+    const QJsonObject object = QJsonDocument::fromJson(QByteArray(json)).object();
+    if (object.isEmpty()) {
+        return {.files = {}, .error = QStringLiteral("invalid reply"), .kind = QStringLiteral("other")};
+    }
+    InboxResult result{.files = {}, .error = object.value(u"error").toString(), .kind = object.value(u"kind").toString()};
+    const QJsonArray files = object.value(u"files").toArray();
+    for (const auto &value : files) {
+        const QJsonObject file = value.toObject();
+        result.files.append({.name = file.value(u"name").toString(), .size = file.value(u"size").toInteger()});
+    }
+    return result;
+}
+}

@@ -22,6 +22,7 @@ add_ktailctl_test(test_taildrop_receiver
         ${_taildrop}/taildrop_receive_job.cpp
         ${_taildrop}/taildrop_receive_files.cpp
         ${_taildrop}/taildrop_receiver.cpp
+        ${_taildrop}/taildrop_receive_loop.cpp
     LIBS KF6::CoreAddons KF6::ConfigCore KF6::ConfigGui KF6::Notifications
 )
 ecm_qt_declare_logging_category(test_taildrop_receiver

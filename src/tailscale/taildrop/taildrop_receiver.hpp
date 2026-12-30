@@ -1,6 +1,8 @@
 #ifndef KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_RECEIVER_HPP
 #define KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_RECEIVER_HPP
 
+#include "property_list_model.hpp"
+#include "taildrop_receive_job.hpp"
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -14,12 +16,9 @@
 #include <qtmetamacros.h>
 #include <thread>
 
-#include "property_list_model.hpp"
-#include "taildrop_receive_job.hpp"
-
 namespace Taildrop
 {
-class ReceiveLoop;
+class TaildropReceiveLoop;
 struct ReceiveState;
 } // namespace Taildrop
 
@@ -100,7 +99,7 @@ Q_SIGNALS:
     void stateChanged();
 
 private:
-    friend class Taildrop::ReceiveLoop;
+    friend class Taildrop::TaildropReceiveLoop;
 
     // Queued from the loop, and dropped if its run is over, see Taildrop::ReceiveLoop::post().
     void onFileStarted(const QString &name, qint64 size);
