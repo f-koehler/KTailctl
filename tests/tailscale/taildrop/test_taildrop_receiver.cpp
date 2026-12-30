@@ -449,6 +449,21 @@ private Q_SLOTS:
         QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
         QCOMPARE(entries(), QStringList({new_file}));
     }
+
+    void retriesAreShown()
+    {
+        fake().fetchKind = "other";
+        deliver("a.txt", "x");
+        mReceiver->start();
+        QTRY_VERIFY(failedJob());
+        fake().locked([] {
+            fake().fetchKind.clear();
+            fake().blockFetch = true;
+        });
+        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Receiving);
+        QVERIFY(!failedJob());
+        QCOMPARE(jobs(), 1);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestTaildropReceiver)

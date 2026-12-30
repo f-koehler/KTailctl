@@ -241,7 +241,7 @@ private:
                 return;
             }
         }
-        const bool announce = known == mRemembered.cend(); // retries are silent
+        const bool announce = known == mRemembered.cend();
 
         if (!isSafeFileName(file.name)) {
             failed(file, QCoreApplication::translate("Taildrop", "Invalid file name"), announce, false);
@@ -253,11 +253,9 @@ private:
         }
 
         mRun->bytes.store(0);
-        if (announce) {
-            post([file](TaildropReceiver &receiver) {
-                receiver.onFileStarted(file.name, file.size);
-            });
-        }
+        post([file](TaildropReceiver &receiver) {
+            receiver.onFileStarted(file.name, file.size);
+        });
 
         const auto part = createPartFile(mDirectory);
         if (!part) {
@@ -320,9 +318,9 @@ private:
             entry.retryAt = std::chrono::steady_clock::now() + entry.delay;
         }
         qCWarning(Logging::Taildrop) << "Failed to receive" << file.name << ":" << error;
-        if (announce) {
-            post([file, error](TaildropReceiver &receiver) {
-                receiver.onFileFailed(file.name, file.size, error);
+        if (announce || backoff) {
+            post([file, error, announce](TaildropReceiver &receiver) {
+                receiver.onFileFailed(file.name, file.size, error, announce);
             });
         }
     }
@@ -498,6 +496,7 @@ void TaildropReceiver::removeFailedJobsForFile(const QString &name, qint64 size)
 
 void TaildropReceiver::onFileStarted(const QString &name, qint64 size)
 {
+    removeFailedJobsForFile(name, size);
     mCurrentJob = createJob(name, size);
     setState(State::Receiving);
 }
@@ -506,7 +505,6 @@ void TaildropReceiver::onFileSaved(const QString &name, qint64 size, const QStri
 {
     removeFailedJobsForFile(name, size);
 
-    // Silent retries have no job yet.
     TaildropReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
     mCurrentJob.clear();
     job->succeed(path);
@@ -514,14 +512,17 @@ void TaildropReceiver::onFileSaved(const QString &name, qint64 size, const QStri
     mNotifyTimer->start();
 }
 
-void TaildropReceiver::onFileFailed(const QString &name, qint64 size, const QString &error)
+void TaildropReceiver::onFileFailed(const QString &name, qint64 size, const QString &error, bool notify)
 {
     removeFailedJobsForFile(name, size);
     TaildropReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
     mCurrentJob.clear();
     job->failReceive(error);
-    mFailedNotPosted.append(job->errorText());
-    mNotifyTimer->start();
+
+    if (notify) {
+        mFailedNotPosted.append(job->errorText());
+        mNotifyTimer->start();
+    }
 }
 
 void TaildropReceiver::pollProgress()
