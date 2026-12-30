@@ -48,6 +48,9 @@ struct Fake {
     QString listKind; // tailscaleTaildropWaitingFiles
     QString fetchKind; // tailscaleTaildropFetch
     QString deleteKind; // tailscaleTaildropDeleteFile
+    // The active login profile, and one to switch to when a fetch completes.
+    QString profile = "first";
+    QString switchOnFetch;
     // When not empty, the next delete happens but reports a failure, and a file of the same name with this content arrives.
     QByteArray arrivesOnLostDelete;
     // Makes tailscaleTaildropFetch hang until its job is cancelled, to test stopping during a transfer.
@@ -67,6 +70,8 @@ struct Fake {
         fetchKind.clear();
         deleteKind.clear();
         arrivesOnLostDelete.clear();
+        profile = "first";
+        switchOnFetch.clear();
         blockFetch = false;
         fetching = false;
         fetches = 0;
@@ -88,9 +93,9 @@ auto fake() -> Fake &
 }
 
 // Builds the JSON reply the Go wrapper would return, see taildrop_receive.go. The caller owns the string, like with the real one.
-auto reply(const QString &kind, const QJsonArray &files = {}) -> char *
+auto reply(const QString &kind, const QJsonArray &files = {}, const QString &profile = {}) -> char *
 {
-    const QJsonObject object{{"files", files}, {"error", kind.isEmpty() ? QString() : "failed: " + kind}, {"kind", kind}};
+    const QJsonObject object{{"files", files}, {"profile", profile}, {"error", kind.isEmpty() ? QString() : "failed: " + kind}, {"kind", kind}};
     return strdup(QJsonDocument(object).toJson().constData());
 }
 
@@ -121,7 +126,7 @@ char *tailscaleTaildropWaitingFiles(GoUint64 jobID, GoInt64 waitSeconds)
     for (auto it = fake().inbox.cbegin(); it != fake().inbox.cend(); ++it) {
         files.append(QJsonObject{{"name", it.key()}, {"size", it.value().size()}});
     }
-    return reply({}, files);
+    return reply({}, files, fake().profile);
 }
 
 // Writes the content of the file to dest and reports its size as progress. The file stays in the inbox, like with the real one.
@@ -145,12 +150,18 @@ char *tailscaleTaildropFetch(GoUint64 jobID, GoString *name, int dest, tailscale
         return reply("other");
     }
     callback(userdata, content.size());
+    if (!fake().switchOnFetch.isEmpty()) {
+        fake().profile = std::exchange(fake().switchOnFetch, {});
+    }
     return reply({});
 }
 
-char *tailscaleTaildropDeleteFile(GoString *name)
+char *tailscaleTaildropDeleteFile(GoString *name, GoString *profile)
 {
     const std::scoped_lock lock(fake().mutex);
+    if (text(profile) != fake().profile) {
+        return reply("other");
+    }
     if (!fake().deleteKind.isEmpty()) {
         return reply(fake().deleteKind);
     }
@@ -381,6 +392,17 @@ private Q_SLOTS:
         QTRY_COMPARE(content("a (1).txt"), "two");
         QCOMPARE(content("a.txt"), "one");
         QTRY_COMPARE(inboxSize(), 0);
+    }
+
+    void profileSwitchDoesNotDeleteFromTheNewInbox()
+    {
+        mReceiver = std::make_unique<Receiver>(nullptr, 1h); // no second round
+        fake().switchOnFetch = "second";
+        deliver("a.txt", "x");
+        mReceiver->start();
+        QTRY_COMPARE(content("a.txt"), "x");
+        QTest::qWait(50);
+        QCOMPARE(inboxSize(), 1);
     }
 
     void stopDuringAFetchLeavesNothing()

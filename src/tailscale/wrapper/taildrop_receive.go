@@ -12,12 +12,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
 
 	"tailscale.com/client/local"
 	"tailscale.com/client/tailscale/apitype"
+	"tailscale.com/ipn"
 	"tailscale.com/util/quarantine"
 )
 
@@ -29,7 +31,7 @@ import (
 //
 //	{"files": [{"name": "a.txt", "size": 12}], "error": "", "kind": ""}
 //
-// "files" only exists for the files of the inbox, and is absent if it is empty. If "error" is not empty, the call failed, and "kind" is one of:
+// "files" only exists for the files of the inbox, and is absent if it is empty. With it comes "profile", the login profile whose inbox that is. If "error" is not empty, the call failed, and "kind" is one of:
 //
 //	cancelled     The job was cancelled with tailscaleTaildropCancel.
 //	accessDenied  The user may not use the inbox. Trying again is pointless until that changes, for example by the user becoming the operator.
@@ -43,6 +45,7 @@ type Inbox interface {
 	AwaitWaitingFiles(ctx context.Context, d time.Duration) ([]apitype.WaitingFile, error)
 	GetWaitingFile(ctx context.Context, baseName string) (rc io.ReadCloser, size int64, err error)
 	DeleteWaitingFile(ctx context.Context, baseName string) error
+	ProfileStatus(ctx context.Context) (current ipn.LoginProfile, all []ipn.LoginProfile, err error)
 }
 
 var _ Inbox = (*local.Client)(nil)
@@ -59,10 +62,14 @@ type InboxFile struct {
 }
 
 type InboxResult struct {
-	Files []InboxFile `json:"files,omitempty"`
-	Error string      `json:"error"`
-	Kind  string      `json:"kind"`
+	Files   []InboxFile   `json:"files,omitempty"`
+	Profile ipn.ProfileID `json:"profile,omitempty"`
+	Error   string        `json:"error"`
+	Kind    string        `json:"kind"`
 }
+
+// profileMutex keeps KTailctl from switching the profile between the check and the delete in deleteFile.
+var profileMutex sync.Mutex
 
 const errNoFile = "no file given"
 
@@ -106,6 +113,13 @@ func waitingFiles(in Inbox, jobID uint64, wait time.Duration) InboxResult {
 		return failure(ctx, err)
 	}
 	result := InboxResult{}
+	if len(files) > 0 {
+		current, _, err := in.ProfileStatus(ctx)
+		if err != nil {
+			return failure(ctx, err)
+		}
+		result.Profile = current.ID
+	}
 	for _, file := range files {
 		result.Files = append(result.Files, InboxFile{Name: file.Name, Size: file.Size})
 	}
@@ -177,13 +191,24 @@ func fetchFile(in Inbox, jobID uint64, name string, dest int, onProgress func(to
 	return InboxResult{}
 }
 
-// deleteFile removes a file from the inbox. It is not tied to a job, see deleteTimeout.
-func deleteFile(in Inbox, name string, timeout time.Duration) InboxResult {
+// deleteFile removes a file from the inbox of the given profile, and fails if another one is active. It is not tied to a job, see deleteTimeout.
+//
+// shortcut: a switch from outside of KTailctl can still slip in between, the LocalAPI cannot delete conditionally.
+func deleteFile(in Inbox, name string, profile ipn.ProfileID, timeout time.Duration) InboxResult {
 	if name == "" {
 		return inboxError(errNoFile)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
+	profileMutex.Lock()
+	defer profileMutex.Unlock()
+	current, _, err := in.ProfileStatus(ctx)
+	if err != nil {
+		return failure(ctx, err)
+	}
+	if current.ID != profile {
+		return inboxError("the login profile has changed")
+	}
 	if err := in.DeleteWaitingFile(ctx, name); err != nil {
 		return failure(ctx, err)
 	}
@@ -229,12 +254,12 @@ func tailscaleTaildropFetch(jobID uint64, name *string, dest C.int, callback C.t
 	return inboxResultJSON(fetchFile(&client, jobID, *name, int(dest), onProgress))
 }
 
-// tailscaleTaildropDeleteFile removes a file from the inbox. It is not affected by cancelling a job, see deleteTimeout.
+// tailscaleTaildropDeleteFile removes a file from the inbox of profile, as returned by tailscaleTaildropWaitingFiles. It is not affected by cancelling a job, see deleteTimeout.
 //
 //export tailscaleTaildropDeleteFile
-func tailscaleTaildropDeleteFile(name *string) *C.char {
-	if name == nil {
+func tailscaleTaildropDeleteFile(name, profile *string) *C.char {
+	if name == nil || profile == nil {
 		return inboxResultJSON(inboxError(errNoFile))
 	}
-	return inboxResultJSON(deleteFile(&client, *name, deleteTimeout))
+	return inboxResultJSON(deleteFile(&client, *name, ipn.ProfileID(*profile), deleteTimeout))
 }

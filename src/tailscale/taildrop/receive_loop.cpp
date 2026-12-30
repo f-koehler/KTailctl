@@ -62,6 +62,7 @@ void ReceiveLoop::run()
             continue;
         }
 
+        mProfile = listing.profile;
         forgetGone(listing.files);
         setState(Receiver::State::Waiting);
         for (const InboxFile &file : listing.files) {
@@ -211,7 +212,8 @@ void ReceiveLoop::receive(const InboxFile &file)
 void ReceiveLoop::remove(const InboxFile &file, const QString &savedAs)
 {
     GoStringHolder name(file.name);
-    const InboxResult result = parseResult(tailscaleTaildropDeleteFile(name.get()));
+    GoStringHolder profile(mProfile);
+    const InboxResult result = parseResult(tailscaleTaildropDeleteFile(name.get(), profile.get()));
     if (result.error.isEmpty()) {
         mRemembered.remove({file.name, file.size});
         return;
@@ -258,9 +260,12 @@ auto ReceiveLoop::parseResult(char *json) -> ReceiveLoop::InboxResult
     const std::unique_ptr<char, decltype(&free)> owner(json, &free);
     const QJsonObject object = QJsonDocument::fromJson(QByteArray(json)).object();
     if (object.isEmpty()) {
-        return {.files = {}, .error = QStringLiteral("invalid reply"), .kind = QStringLiteral("other")};
+        return {.files = {}, .profile = {}, .error = QStringLiteral("invalid reply"), .kind = QStringLiteral("other")};
     }
-    InboxResult result{.files = {}, .error = object.value(u"error").toString(), .kind = object.value(u"kind").toString()};
+    InboxResult result{.files = {},
+                       .profile = object.value(u"profile").toString(),
+                       .error = object.value(u"error").toString(),
+                       .kind = object.value(u"kind").toString()};
     const QJsonArray files = object.value(u"files").toArray();
     for (const auto &value : files) {
         const QJsonObject file = value.toObject();

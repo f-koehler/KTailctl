@@ -34,6 +34,7 @@ private:
 
     struct InboxResult {
         QList<InboxFile> files;
+        QString profile; // whose inbox the files are in
         QString error; // empty on success
         QString kind;
     };
@@ -91,6 +92,7 @@ private:
     std::stop_token mStop;
     bool mEnded = false;
     QHash<Key, RememberedFile> mRemembered;
+    QString mProfile; // of the last listing
     std::mutex mMutex;
     std::condition_variable_any mWakeUp; // NOSONAR: std::condition_variable cannot wait on a std::stop_token
     QDateTime mStartTime; // to prune old partial files

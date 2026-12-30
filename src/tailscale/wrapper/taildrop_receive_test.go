@@ -14,6 +14,7 @@ import (
 
 	"tailscale.com/client/local"
 	"tailscale.com/client/tailscale/apitype"
+	"tailscale.com/ipn"
 )
 
 // fakeInbox implements inbox with functions, a call that is not needed by a test is a mistake of the test.
@@ -21,6 +22,12 @@ type fakeInbox struct {
 	await  func(ctx context.Context, d time.Duration) ([]apitype.WaitingFile, error)
 	get    func(ctx context.Context, name string) (io.ReadCloser, int64, error)
 	remove func(ctx context.Context, name string) error
+	// profile is the active login profile
+	profile ipn.ProfileID
+}
+
+func (f *fakeInbox) ProfileStatus(context.Context) (ipn.LoginProfile, []ipn.LoginProfile, error) {
+	return ipn.LoginProfile{ID: f.profile}, nil, nil
 }
 
 func (f *fakeInbox) AwaitWaitingFiles(ctx context.Context, d time.Duration) ([]apitype.WaitingFile, error) {
@@ -314,7 +321,7 @@ func TestDeleteFile(t *testing.T) {
 			_, hasDeadline = ctx.Deadline()
 			return nil
 		}}
-		if got := deleteFile(in, "a b.txt", time.Minute); got.Error != "" {
+		if got := deleteFile(in, "a b.txt", "", time.Minute); got.Error != "" {
 			t.Fatalf("result = %+v", got)
 		}
 		if deleted != "a b.txt" || ctxErr != nil {
@@ -325,12 +332,19 @@ func TestDeleteFile(t *testing.T) {
 		}
 	})
 
+	t.Run("leaves the inbox of another profile alone", func(t *testing.T) {
+		in := &fakeInbox{profile: "second"} // remove is nil, calling it panics
+		if got := deleteFile(in, "a", "first", time.Minute); got.Error == "" || got.Kind != errorKindOther {
+			t.Errorf("result = %+v, want a failure", got)
+		}
+	})
+
 	t.Run("gives up on a tailscaled that does not answer", func(t *testing.T) {
 		in := &fakeInbox{remove: func(ctx context.Context, _ string) error {
 			<-ctx.Done()
 			return ctx.Err()
 		}}
-		got := deleteFile(in, "a", 50*time.Millisecond)
+		got := deleteFile(in, "a", "", 50*time.Millisecond)
 		// Not "cancelled", which would be taken for a stop.
 		if got.Error == "" || got.Kind != errorKindOther {
 			t.Errorf("result = %+v", got)
@@ -339,7 +353,7 @@ func TestDeleteFile(t *testing.T) {
 
 	t.Run("reports why the inbox refuses", func(t *testing.T) {
 		in := &fakeInbox{remove: func(context.Context, string) error { return &local.AccessDeniedError{} }}
-		if got := deleteFile(in, "a", time.Minute); got.Kind != errorKindAccessDenied {
+		if got := deleteFile(in, "a", "", time.Minute); got.Kind != errorKindAccessDenied {
 			t.Errorf("result = %+v", got)
 		}
 	})
@@ -351,7 +365,7 @@ func TestInvalidArguments(t *testing.T) {
 	for what, result := range map[string]InboxResult{
 		"fetch with an empty file":     fetchFile(in, newJob(t, 2301), "", 1, nil),
 		"fetch with empty destination": fetchFile(in, newJob(t, 2302), "a.txt", -1, nil),
-		"delete with an empty file":    deleteFile(in, "", time.Minute),
+		"delete with an empty file":    deleteFile(in, "", "", time.Minute),
 	} {
 		if result.Error == "" || result.Kind != errorKindOther {
 			t.Errorf("%s: %+v", what, result)
@@ -360,5 +374,5 @@ func TestInvalidArguments(t *testing.T) {
 
 	// The exports must not dereference a missing string.
 	tailscaleTaildropFetch(2303, nil, -1, nil, nil)
-	tailscaleTaildropDeleteFile(nil)
+	tailscaleTaildropDeleteFile(nil, nil)
 }
