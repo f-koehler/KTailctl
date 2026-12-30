@@ -160,13 +160,14 @@ func TestWaitingFiles(t *testing.T) {
 }
 
 // destination creates the file that is written to, which is the caller's job.
-func destination(t *testing.T, content string) string {
+func destination(t *testing.T) *os.File {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "partial")
-	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+	f, err := os.Create(filepath.Join(t.TempDir(), "partial"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	return path
+	t.Cleanup(func() { _ = f.Close() })
+	return f
 }
 
 func contentIs(t *testing.T, path, want string) {
@@ -181,13 +182,13 @@ func noProgress(int64) {}
 
 func TestFetchFileProgress(t *testing.T) {
 	t.Run("copies the file and reports the progress", func(t *testing.T) {
-		path := destination(t, "")
+		dest := destination(t)
 		var totals []int64
 		in := &fakeInbox{get: contentOf("hello world")}
-		if got := fetchFile(in, newJob(t, 2101), "hello.txt", path, func(total int64) { totals = append(totals, total) }); got.Error != "" {
+		if got := fetchFile(in, newJob(t, 2101), "hello.txt", int(dest.Fd()), func(total int64) { totals = append(totals, total) }); got.Error != "" {
 			t.Fatalf("result = %+v", got)
 		}
-		contentIs(t, path, "hello world")
+		contentIs(t, dest.Name(), "hello world")
 		if len(totals) == 0 || totals[len(totals)-1] != 11 {
 			t.Errorf("progress = %v, want it to end with all 11 bytes", totals)
 		}
@@ -206,29 +207,20 @@ func TestFetchFile(t *testing.T) {
 			asked = name
 			return contentOf("x")(context.Background(), name)
 		}}
-		fetchFile(in, newJob(t, 2102), "a b.txt", destination(t, ""), noProgress)
+		fetchFile(in, newJob(t, 2102), "a b.txt", int(destination(t).Fd()), noProgress)
 		if asked != "a b.txt" {
 			t.Errorf("asked for %q", asked)
 		}
-	})
-
-	t.Run("replaces what is in the file", func(t *testing.T) {
-		path := destination(t, "much longer than what is received")
-		in := &fakeInbox{get: contentOf("short")}
-		if got := fetchFile(in, newJob(t, 2103), "a", path, noProgress); got.Error != "" {
-			t.Fatalf("result = %+v", got)
-		}
-		contentIs(t, path, "short")
 	})
 }
 
 func TestFetchFileFails(t *testing.T) {
 	t.Run("fails if the body is shorter than announced", func(t *testing.T) {
-		path := destination(t, "")
+		dest := int(destination(t).Fd())
 		in := &fakeInbox{get: func(context.Context, string) (io.ReadCloser, int64, error) {
 			return io.NopCloser(bytes.NewReader([]byte("01234"))), 10, nil
 		}}
-		if got := fetchFile(in, newJob(t, 2104), "a", path, noProgress); got.Error == "" || got.Kind != errorKindOther {
+		if got := fetchFile(in, newJob(t, 2104), "a", dest, noProgress); got.Error == "" || got.Kind != errorKindOther {
 			t.Errorf("result = %+v, want a failure", got)
 		}
 	})
@@ -237,19 +229,8 @@ func TestFetchFileFails(t *testing.T) {
 		in := &fakeInbox{get: func(context.Context, string) (io.ReadCloser, int64, error) {
 			return io.NopCloser(bytes.NewReader([]byte("0123456789"))), 5, nil
 		}}
-		if got := fetchFile(in, newJob(t, 2105), "a", destination(t, ""), noProgress); got.Error == "" {
+		if got := fetchFile(in, newJob(t, 2105), "a", int(destination(t).Fd()), noProgress); got.Error == "" {
 			t.Errorf("result = %+v, want a failure", got)
-		}
-	})
-
-	t.Run("fails if the file to write to does not exist, and does not create it", func(t *testing.T) {
-		path := filepath.Join(t.TempDir(), "missing")
-		in := &fakeInbox{get: contentOf("x")}
-		if got := fetchFile(in, newJob(t, 2107), "a", path, noProgress); got.Error == "" {
-			t.Errorf("result = %+v, want a failure", got)
-		}
-		if _, err := os.Lstat(path); err == nil {
-			t.Error("the file was created")
 		}
 	})
 
@@ -258,13 +239,13 @@ func TestFetchFileFails(t *testing.T) {
 			errorKindAccessDenied: &local.AccessDeniedError{},
 			errorKindOther:        errors.New("HTTP 404 Not Found"),
 		} {
-			path := destination(t, "untouched")
+			dest := destination(t)
 			in := &fakeInbox{get: func(context.Context, string) (io.ReadCloser, int64, error) { return nil, 0, err }}
-			if got := fetchFile(in, newJob(t, 2108), "a", path, noProgress); got.Kind != kind {
+			if got := fetchFile(in, newJob(t, 2108), "a", int(dest.Fd()), noProgress); got.Kind != kind {
 				t.Errorf("result = %+v, want the kind %q", got, kind)
 			}
 			// Nothing is written if there is nothing to write.
-			contentIs(t, path, "untouched")
+			contentIs(t, dest.Name(), "")
 		}
 	})
 }
@@ -277,9 +258,9 @@ func TestFetchFileCancel(t *testing.T) {
 		in := &fakeInbox{get: func(ctx context.Context, _ string) (io.ReadCloser, int64, error) {
 			return io.NopCloser(&stallingReader{ctx: ctx, onStall: func() { once.Do(func() { close(started) }) }}), 10, nil
 		}}
-		path := destination(t, "")
+		dest := int(destination(t).Fd())
 		results := make(chan InboxResult, 1)
-		go func() { results <- fetchFile(in, id, "a", path, noProgress) }()
+		go func() { results <- fetchFile(in, id, "a", dest, noProgress) }()
 
 		<-started
 		tailscaleTaildropCancel(id)
@@ -296,7 +277,7 @@ func TestFetchFileCancel(t *testing.T) {
 	t.Run("cancelled before it starts", func(t *testing.T) {
 		id := newJob(t, 2110)
 		tailscaleTaildropCancel(id)
-		if got := fetchFile(&fakeInbox{}, id, "a", destination(t, ""), noProgress); got.Kind != errorKindCancelled {
+		if got := fetchFile(&fakeInbox{}, id, "a", int(destination(t).Fd()), noProgress); got.Kind != errorKindCancelled {
 			t.Errorf("result = %+v, want it to be cancelled", got)
 		}
 	})
@@ -368,8 +349,8 @@ func TestDeleteFile(t *testing.T) {
 func TestInvalidArguments(t *testing.T) {
 	in := &fakeInbox{}
 	for what, result := range map[string]InboxResult{
-		"fetch with an empty file":     fetchFile(in, newJob(t, 2301), "", "/tmp/partial", nil),
-		"fetch with empty destination": fetchFile(in, newJob(t, 2302), "a.txt", "", nil),
+		"fetch with an empty file":     fetchFile(in, newJob(t, 2301), "", 1, nil),
+		"fetch with empty destination": fetchFile(in, newJob(t, 2302), "a.txt", -1, nil),
 		"delete with an empty file":    deleteFile(in, "", time.Minute),
 	} {
 		if result.Error == "" || result.Kind != errorKindOther {
@@ -378,8 +359,6 @@ func TestInvalidArguments(t *testing.T) {
 	}
 
 	// The exports must not dereference a missing string.
-	name := "a.txt"
-	tailscaleTaildropFetch(2303, nil, &name, nil, nil)
-	tailscaleTaildropFetch(2303, &name, nil, nil, nil)
+	tailscaleTaildropFetch(2303, nil, -1, nil, nil)
 	tailscaleTaildropDeleteFile(nil)
 }

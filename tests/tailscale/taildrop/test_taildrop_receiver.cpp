@@ -121,8 +121,8 @@ char *tailscaleTaildropWaitingFiles(GoUint64 jobID, GoInt64 waitSeconds)
     return reply({}, files);
 }
 
-// Writes the content of the file to destPath and reports its size as progress. The file stays in the inbox, like with the real one.
-char *tailscaleTaildropFetch(GoUint64 jobID, GoString *name, GoString *destPath, tailscale_taildrop_progress_callback callback, void *userdata)
+// Writes the content of the file to dest and reports its size as progress. The file stays in the inbox, like with the real one.
+char *tailscaleTaildropFetch(GoUint64 jobID, GoString *name, int dest, tailscale_taildrop_progress_callback callback, void *userdata)
 {
     std::unique_lock lock(fake().mutex);
     ++fake().fetches;
@@ -137,8 +137,8 @@ char *tailscaleTaildropFetch(GoUint64 jobID, GoString *name, GoString *destPath,
         return reply(fake().fetchKind);
     }
     const QByteArray content = fake().inbox.value(text(name));
-    QFile file(text(destPath));
-    if (!file.open(QIODevice::WriteOnly) || file.write(content) != content.size()) {
+    QFile file;
+    if (!file.open(dest, QIODevice::WriteOnly) || file.write(content) != content.size()) {
         return reply("other");
     }
     callback(userdata, content.size());

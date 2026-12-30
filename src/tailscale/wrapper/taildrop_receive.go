@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
+	"syscall"
 	"time"
 	"unsafe"
 
@@ -128,14 +128,14 @@ func (r *countingReader) Read(buf []byte) (int, error) {
 	return n, err
 }
 
-// fetchFile copies a file of the inbox over the content of destPath, which must exist. Whoever created it owns it, so it is not removed if copying fails.
+// fetchFile writes a file of the inbox to the descriptor dest of an empty file, which stays open. No path is opened, so nobody can swap the file in between.
 // The file is safely on the disk when this returns without an error, because it is deleted from the inbox next.
-func fetchFile(in Inbox, jobID uint64, name, destPath string, onProgress func(total int64)) InboxResult {
+func fetchFile(in Inbox, jobID uint64, name string, dest int, onProgress func(total int64)) InboxResult {
 	// An empty name would fetch the listing of the inbox instead of a file.
 	if name == "" {
 		return inboxError(errNoFile)
 	}
-	if destPath == "" {
+	if dest < 0 {
 		return inboxError("no destination given")
 	}
 	ctx, cancel, ok := startJob(jobID)
@@ -150,10 +150,12 @@ func fetchFile(in Inbox, jobID uint64, name, destPath string, onProgress func(to
 	}
 	defer func() { _ = body.Close() }()
 
-	f, err := os.OpenFile(filepath.Clean(destPath), os.O_WRONLY|os.O_TRUNC, 0)
+	// A duplicate, so that closing it leaves the descriptor of the caller alone.
+	fd, err := syscall.Dup(dest)
 	if err != nil {
 		return failure(ctx, err)
 	}
+	f := os.NewFile(uintptr(fd), name)
 	// Applied before the content is written, like "tailscale file get" does.
 	err = quarantine.SetOnFile(f)
 	if err == nil {
@@ -209,15 +211,14 @@ func tailscaleTaildropWaitingFiles(jobID uint64, waitSeconds int64) *C.char {
 	return inboxResultJSON(waitingFiles(&client, jobID, time.Duration(max(waitSeconds, 0))*time.Second))
 }
 
-// tailscaleTaildropFetch copies a file of the inbox over the content of the file at destPath, which must exist already and is the caller's to remove if this
-// fails. The file stays in the inbox. While it is copied, callback (if not NULL) is invoked from a Go-managed thread with userdata and the number of bytes
+// tailscaleTaildropFetch writes a file of the inbox to the descriptor dest of an empty file, which is the caller's to close, and to remove if this fails. The file stays in the inbox. While it is copied, callback (if not NULL) is invoked from a Go-managed thread with userdata and the number of bytes
 // copied so far. name must be a name that tailscaleTaildropWaitingFiles has returned, and been checked for being safe to use as a file name.
 //
 // The call blocks until the file is copied and must therefore not be made from the UI thread.
 //
 //export tailscaleTaildropFetch
-func tailscaleTaildropFetch(jobID uint64, name, destPath *string, callback C.tailscale_taildrop_progress_callback, userdata unsafe.Pointer) *C.char {
-	if name == nil || destPath == nil {
+func tailscaleTaildropFetch(jobID uint64, name *string, dest C.int, callback C.tailscale_taildrop_progress_callback, userdata unsafe.Pointer) *C.char {
+	if name == nil {
 		return inboxResultJSON(inboxError("no file or destination given"))
 	}
 	onProgress := func(total int64) {
@@ -225,7 +226,7 @@ func tailscaleTaildropFetch(jobID uint64, name, destPath *string, callback C.tai
 			C.tailscale_bridge_taildrop_progress_callback(callback, userdata, C.int64_t(total))
 		}
 	}
-	return inboxResultJSON(fetchFile(&client, jobID, *name, *destPath, onProgress))
+	return inboxResultJSON(fetchFile(&client, jobID, *name, int(dest), onProgress))
 }
 
 // tailscaleTaildropDeleteFile removes a file from the inbox. It is not affected by cancelling a job, see deleteTimeout.

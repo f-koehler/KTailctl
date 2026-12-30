@@ -126,7 +126,7 @@ auto stagingDirectory(const QString &directory) -> QString
     return QDir(directory).filePath(QStringLiteral(".ktailctl-receive"));
 }
 
-auto createPartFile(const QString &directory) -> std::expected<QString, QString>
+auto createPartFile(const QString &directory) -> std::expected<PartFile, QString>
 {
     const QString staging = stagingDirectory(directory);
     const QByteArray encoded = QFile::encodeName(staging);
@@ -146,8 +146,7 @@ auto createPartFile(const QString &directory) -> std::expected<QString, QString>
     if (fd < 0) {
         return std::unexpected(tr("Cannot create a file in %1: %2").arg(directory, errnoMessage(errno)));
     }
-    ::close(fd);
-    return path;
+    return PartFile{.path = path, .fd = fd};
 }
 
 auto commitFile(const QString &partPath, const QString &directory, const QString &name, ConflictStrategy strategy, const std::stop_token &stop)

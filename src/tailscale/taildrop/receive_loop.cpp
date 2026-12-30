@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QStorageInfo>
 #include <chrono>
+#include <unistd.h>
 
 namespace Taildrop
 {
@@ -112,7 +113,8 @@ void ReceiveLoop::end(const QString &error, bool accessDenied)
     if (!probe) {
         return probe.error();
     }
-    QFile::remove(*probe);
+    ::close(probe->fd);
+    QFile::remove(probe->path);
 
     // remove old partial downloads
     std::ranges::for_each(QDir(stagingDirectory(mDirectory)).entryInfoList({QStringLiteral(".ktailctl-receive-*.part")}, QDir::Files | QDir::Hidden),
@@ -169,12 +171,12 @@ void ReceiveLoop::receive(const InboxFile &file)
         return;
     }
     const auto removePart = qScopeGuard([&part] {
-        QFile::remove(*part);
+        ::close(part->fd);
+        QFile::remove(part->path);
     });
 
     GoStringHolder name(file.name);
-    GoStringHolder path(*part);
-    const InboxResult fetched = parseResult(tailscaleTaildropFetch(mRun->id, name.get(), path.get(), &taildropReceiveProgressCallback, mRun.get()));
+    const InboxResult fetched = parseResult(tailscaleTaildropFetch(mRun->id, name.get(), part->fd, &taildropReceiveProgressCallback, mRun.get()));
     if (mStop.stop_requested() || fetched.kind == u"cancelled") {
         return;
     }
@@ -187,7 +189,7 @@ void ReceiveLoop::receive(const InboxFile &file)
         return;
     }
 
-    const auto saved = commitFile(*part, mDirectory, file.name, mStrategy, mStop);
+    const auto saved = commitFile(part->path, mDirectory, file.name, mStrategy, mStop);
     if (!saved) {
         if (!mStop.stop_requested()) {
             failed(file, saved.error(), announce, true);
