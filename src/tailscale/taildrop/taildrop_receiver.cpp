@@ -288,8 +288,8 @@ private:
             }
             return;
         }
-        post([file, savedPath = *saved](TaildropReceiver &receiver) {
-            receiver.onFileSaved(file.name, file.size, savedPath);
+        post([file](TaildropReceiver &receiver) {
+            receiver.onFileSaved(file.name, file.size);
         });
         remove(file);
     }
@@ -463,7 +463,6 @@ auto TaildropReceiver::createJob(const QString &name, qint64 size) -> TaildropRe
     };
     connect(job, &TaildropJob::progressChanged, this, notifyChanged);
     connect(job, &TaildropJob::failedChanged, this, notifyChanged);
-    connect(job, &TaildropReceiveJob::phaseChanged, this, notifyChanged);
     connect(job, &TaildropJob::dismissed, this, [this, job] {
         removeJob(job);
     });
@@ -501,13 +500,13 @@ void TaildropReceiver::onFileStarted(const QString &name, qint64 size)
     setState(State::Receiving);
 }
 
-void TaildropReceiver::onFileSaved(const QString &name, qint64 size, const QString &path)
+void TaildropReceiver::onFileSaved(const QString &name, qint64 size)
 {
     removeFailedJobsForFile(name, size);
 
     TaildropReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
     mCurrentJob.clear();
-    job->succeed(path);
+    job->succeed();
     mSavedNotPosted.append(name);
     mNotifyTimer->start();
 }

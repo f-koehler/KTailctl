@@ -75,11 +75,6 @@ public:
     {
         return static_cast<int>(mFilesSent);
     }
-    [[nodiscard]] auto progress() const -> double override
-    {
-        const qulonglong total = totalAmount(KJob::Bytes);
-        return total > 0 ? static_cast<double>(processedAmount(KJob::Bytes)) / static_cast<double>(total) : 0.0;
-    }
 
 protected:
     auto doKill() -> bool override;

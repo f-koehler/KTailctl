@@ -33,7 +33,7 @@ public:
     Q_INVOKABLE void dismiss();
 
     [[nodiscard]] auto currentFileName() const noexcept -> const QString &;
-    [[nodiscard]] virtual auto progress() const -> double;
+    [[nodiscard]] auto progress() const -> double;
     [[nodiscard]] auto failed() const -> bool;
     [[nodiscard]] auto errorMessage() const noexcept -> const QString &;
 

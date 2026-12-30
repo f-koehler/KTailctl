@@ -104,7 +104,7 @@ private:
 
     // Queued from the loop, and dropped if its run is over, see Taildrop::ReceiveLoop::post().
     void onFileStarted(const QString &name, qint64 size);
-    void onFileSaved(const QString &name, qint64 size, const QString &path);
+    void onFileSaved(const QString &name, qint64 size);
     void onFileFailed(const QString &name, qint64 size, const QString &error, bool notify);
     void onLoopEnded(const QString &error, bool accessDenied);
 

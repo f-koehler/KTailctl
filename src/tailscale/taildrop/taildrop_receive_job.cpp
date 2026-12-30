@@ -27,15 +27,12 @@ void TaildropReceiveJob::setBytesReceived(qint64 num_bytes)
     Q_EMIT progressChanged();
 }
 
-void TaildropReceiveJob::succeed(const QString &filePath)
+void TaildropReceiveJob::succeed()
 {
     if (isFinished()) {
         return;
     }
     setBytesReceived(mFileSize);
-    mFilePath = filePath;
-    mPhase = Phase::Done;
-    Q_EMIT phaseChanged();
     emitResult();
 }
 
@@ -60,14 +57,4 @@ void TaildropReceiveJob::abort()
 auto TaildropReceiveJob::fileSize() const noexcept -> qint64
 {
     return mFileSize;
-}
-
-auto TaildropReceiveJob::filePath() const noexcept -> const QString &
-{
-    return mFilePath;
-}
-
-auto TaildropReceiveJob::phase() const noexcept -> Phase
-{
-    return mPhase;
 }

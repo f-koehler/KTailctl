@@ -19,16 +19,14 @@ private Q_SLOTS:
         job.setAutoDelete(false);
         QSignalSpy result(&job, &KJob::result);
         job.start();
-        QVERIFY(job.filePath().isEmpty());
 
         job.setBytesReceived(5);
         QCOMPARE(job.progress(), 0.5);
         job.setBytesReceived(99);
         QCOMPARE(job.progress(), 1.0);
 
-        job.succeed(QStringLiteral("/tmp/a (1).txt"));
-        QCOMPARE(job.phase(), TaildropReceiveJob::Phase::Done);
-        QCOMPARE(job.filePath(), QStringLiteral("/tmp/a (1).txt"));
+        job.succeed();
+        QCOMPARE(result.count(), 1);
         QVERIFY(!job.failed());
 
         // A finished job stays as it is.
