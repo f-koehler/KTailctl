@@ -115,7 +115,7 @@ void ReceiveLoop::end(const QString &error, bool accessDenied)
     QFile::remove(*probe);
 
     // remove old partial downloads
-    std::ranges::for_each(QDir(mDirectory).entryInfoList({QStringLiteral(".ktailctl-receive-*.part")}, QDir::Files | QDir::Hidden),
+    std::ranges::for_each(QDir(stagingDirectory(mDirectory)).entryInfoList({QStringLiteral(".ktailctl-receive-*.part")}, QDir::Files | QDir::Hidden),
                           [this](const QFileInfo &info) {
                               if (info.lastModified() < mStartTime) {
                                   QFile::remove(info.filePath());

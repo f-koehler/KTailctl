@@ -194,7 +194,15 @@ class TestTaildropReceiver : public QObject
     }
     auto entries() const -> QStringList
     {
-        return QDir(mDir->path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot);
+        constexpr auto filter = QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot;
+        QStringList result = QDir(mDir->path()).entryList(filter);
+        // The staging directory stays, only what is left in it counts.
+        if (result.removeOne(".ktailctl-receive")) {
+            for (const QString &name : QDir(path(".ktailctl-receive")).entryList(filter)) {
+                result.append(".ktailctl-receive/" + name);
+            }
+        }
+        return result;
     }
     void deliver(const QString &name, const QByteArray &data)
     {
@@ -435,8 +443,9 @@ private Q_SLOTS:
 
     void removesOldPartFile()
     {
-        const QString old_file = QStringLiteral(".ktailctl-receive-0.part");
-        const QString new_file = QStringLiteral(".ktailctl-receive-1.part");
+        QVERIFY(QDir(mDir->path()).mkdir(".ktailctl-receive"));
+        const QString old_file = QStringLiteral(".ktailctl-receive/.ktailctl-receive-0.part");
+        const QString new_file = QStringLiteral(".ktailctl-receive/.ktailctl-receive-1.part");
         const auto writeAt = [this](const QString &name, int offsetSecs) {
             QFile file(path(name));
             QVERIFY(file.open(QIODevice::WriteOnly));
@@ -449,6 +458,27 @@ private Q_SLOTS:
         mReceiver->start();
         QTRY_COMPARE(mReceiver->state(), Receiver::State::Waiting);
         QCOMPARE(entries(), QStringList({new_file}));
+    }
+
+    void cleanupLeavesDownloadsAlone()
+    {
+        const QString name = QStringLiteral(".ktailctl-receive-report.part");
+        write(name, "keep");
+        QFile file(path(name));
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QVERIFY(file.setFileTime(QDateTime::currentDateTime().addSecs(-10), QFileDevice::FileModificationTime));
+        mReceiver->start();
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Waiting);
+        QCOMPARE(content(name), "keep");
+    }
+
+    void refusesALinkAsStagingDirectory()
+    {
+        QTemporaryDir other;
+        QVERIFY(QFile::link(other.path(), path(".ktailctl-receive")));
+        mReceiver->start();
+        QTRY_VERIFY(!mReceiver->running() && mReceiver->state() == Receiver::State::Error);
+        QVERIFY(QDir(other.path()).isEmpty());
     }
 
     void retriesAreShown()

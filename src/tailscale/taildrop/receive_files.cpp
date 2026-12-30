@@ -19,6 +19,7 @@ namespace
 constexpr int MaxNumberedNames = 99;
 // Received files are not readable by "others".
 constexpr mode_t FileMode = 0640;
+constexpr mode_t StagingMode = 0700;
 
 auto tr(const char *text) -> QString
 {
@@ -120,9 +121,27 @@ auto pathExists(const QString &path) -> bool
     return ::lstat(QFile::encodeName(path).constData(), &info) == 0;
 }
 
+auto stagingDirectory(const QString &directory) -> QString
+{
+    return QDir(directory).filePath(QStringLiteral(".ktailctl-receive"));
+}
+
 auto createPartFile(const QString &directory) -> std::expected<QString, QString>
 {
-    const QString path = QDir(directory).filePath(QStringLiteral(".ktailctl-receive-%1.part").arg(QRandomGenerator::global()->generate64(), 0, 36));
+    const QString staging = stagingDirectory(directory);
+    const QByteArray encoded = QFile::encodeName(staging);
+    if (::mkdir(encoded.constData(), StagingMode) != 0 && errno != EEXIST) {
+        return std::unexpected(tr("Cannot create a file in %1: %2").arg(directory, errnoMessage(errno)));
+    }
+    // Others who can write to the directory may have put something else there.
+    struct stat info{};
+    if (::lstat(encoded.constData(), &info) != 0 || !S_ISDIR(info.st_mode) || info.st_uid != ::geteuid()) {
+        return std::unexpected(tr("%1 is not a directory of yours").arg(staging));
+    }
+    if ((info.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+        ::chmod(encoded.constData(), StagingMode);
+    }
+    const QString path = QDir(staging).filePath(QStringLiteral(".ktailctl-receive-%1.part").arg(QRandomGenerator::global()->generate64(), 0, 36));
     const int fd = ::open(QFile::encodeName(path).constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, FileMode);
     if (fd < 0) {
         return std::unexpected(tr("Cannot create a file in %1: %2").arg(directory, errnoMessage(errno)));

@@ -21,7 +21,10 @@ using ConflictStrategy = Config::EnumTaildropReceiveConflictStrategy::type;
 /// Whether anything, including a dangling symlink, is at the path.
 [[nodiscard]] auto pathExists(const QString &path) -> bool;
 
-/// Creates a new, empty file to receive into. Returns its path, or what went wrong.
+/// Where partial downloads are kept: a private directory on the same filesystem as directory. Only what is in there may be cleaned up.
+[[nodiscard]] auto stagingDirectory(const QString &directory) -> QString;
+
+/// Creates a new, empty file to receive into, in stagingDirectory(directory). Returns its path, or what went wrong.
 [[nodiscard]] auto createPartFile(const QString &directory) -> std::expected<QString, QString>;
 
 /// Gives the complete file at partPath its final name and makes sure that is on the disk. Returns the final path, or what went wrong. Only Overwrite replaces
