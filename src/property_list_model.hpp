@@ -192,7 +192,8 @@ private:
         mRoleToPropertyIndex.insert(role, -1);
         ++role;
 
-        for (int i = metaObject.propertyOffset(); i < metaObject.propertyCount(); ++i) {
+        // Includes inherited properties, only QObject's own (objectName) are left out.
+        for (int i = QObject::staticMetaObject.propertyCount(); i < metaObject.propertyCount(); ++i) {
             const QMetaProperty property = metaObject.property(i);
 
             if (!property.isValid()) {

@@ -28,6 +28,9 @@ import (
 // Entries are created by whichever of tailscaleTaildropSendFile or
 // tailscaleTaildropCancel runs first. The C++ side must call
 // tailscaleTaildropRelease once the job is done to free the entry.
+//
+// The calls for receiving files (taildrop_receive.go) use the same entries, so
+// an ID must not be used for a send job and for receiving at the same time.
 type taildropJob struct {
 	cancelled bool
 	// Cancels the most recently started transfer, calling it after that transfer has finished has no effect.
@@ -124,7 +127,7 @@ func tailscaleTaildropSendFile(jobID uint64, peerID, path *string, callback C.ta
 		return C.CString("no peer given")
 	}
 	if path == nil || *path == "" {
-		return C.CString("no file given")
+		return C.CString(errNoFile)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())

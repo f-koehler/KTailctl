@@ -108,6 +108,9 @@ func tailscaleSwitchAccount(account *string) bool {
 		return true
 	}
 
+	// Not while a file is being deleted from the inbox of the current profile.
+	profileMutex.Lock()
+	defer profileMutex.Unlock()
 	if err := client.SwitchProfile(context.Background(), profileID); err != nil {
 		logCritical(fmt.Sprintf("failed to switch profile: %v", err))
 		return false

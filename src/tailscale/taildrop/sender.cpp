@@ -1,4 +1,4 @@
-#include "taildrop_sender.hpp"
+#include "sender.hpp"
 
 #include <KJob>
 #include <KNotification>
@@ -14,29 +14,31 @@
 
 #include "ktailctl_config.h"
 #include "logging_taildrop.hpp"
-#include "taildrop_send_job.hpp"
+#include "send_job.hpp"
 
-TaildropSender::TaildropSender(QObject *parent)
+namespace Taildrop
+{
+Sender::Sender(QObject *parent)
     : QObject(parent)
-    , mJobModel(new TaildropJobModel(this))
+    , mJobModel(new SendJobModel(this))
 {
 }
 
-TaildropSender::~TaildropSender()
+Sender::~Sender()
 {
     const auto runningJobs = jobs();
-    for (TaildropSendJob *job : runningJobs) {
+    for (SendJob *job : runningJobs) {
         job->kill(KJob::Quietly);
     }
 }
 
-auto TaildropSender::sendFiles(const QString &peerId, const QString &peerName, const QStringList &files) -> TaildropSendJob *
+auto Sender::sendFiles(const QString &peerId, const QString &peerName, const QStringList &files) -> SendJob *
 {
     if (files.isEmpty()) {
         return nullptr;
     }
 
-    auto *job = new TaildropSendJob(peerId, peerName, files, this);
+    auto *job = new SendJob(peerId, peerName, files, this);
     connect(job, &KJob::result, this, [this, job]() {
         onJobResult(job);
     });
@@ -44,10 +46,10 @@ auto TaildropSender::sendFiles(const QString &peerId, const QString &peerName, c
     const auto notifyChanged = [this, job]() {
         mJobModel->notifyItemChanged(job);
     };
-    connect(job, &TaildropSendJob::progressChanged, this, notifyChanged);
-    connect(job, &TaildropSendJob::failedChanged, this, notifyChanged);
-    // Failed jobs do not delete themselves, see TaildropSendJob::dismiss().
-    connect(job, &TaildropSendJob::dismissed, this, [this, job]() {
+    connect(job, &SendJob::progressChanged, this, notifyChanged);
+    connect(job, &SendJob::failedChanged, this, notifyChanged);
+    // Failed jobs do not delete themselves, see SendJob::dismiss().
+    connect(job, &SendJob::dismissed, this, [this, job]() {
         mJobModel->removeItem(mJobModel->indexOf(job));
         job->deleteLater();
     });
@@ -59,7 +61,7 @@ auto TaildropSender::sendFiles(const QString &peerId, const QString &peerName, c
     return job;
 }
 
-void TaildropSender::sendFileUrls(const QString &peerId, const QString &peerName, const QList<QUrl> &urls)
+void Sender::sendFileUrls(const QString &peerId, const QString &peerName, const QList<QUrl> &urls)
 {
     QStringList files;
     files.reserve(urls.size());
@@ -73,9 +75,9 @@ void TaildropSender::sendFileUrls(const QString &peerId, const QString &peerName
     sendFiles(peerId, peerName, files);
 }
 
-auto TaildropSender::jobs() const -> QList<TaildropSendJob *>
+auto Sender::jobs() const -> QList<SendJob *>
 {
-    QList<TaildropSendJob *> result;
+    QList<SendJob *> result;
     result.reserve(mJobs.size());
     for (const auto &job : mJobs) {
         if (job) {
@@ -85,12 +87,12 @@ auto TaildropSender::jobs() const -> QList<TaildropSendJob *>
     return result;
 }
 
-auto TaildropSender::activeJobCount() const -> int
+auto Sender::activeJobCount() const -> int
 {
     return static_cast<int>(jobs().size());
 }
 
-void TaildropSender::onJobResult(TaildropSendJob *job)
+void Sender::onJobResult(SendJob *job)
 {
     mJobs.removeAll(job);
     // A failed job stays in the model until it is dismissed. Any other one is done, so do not wait for it to delete itself, which happens later.
@@ -116,3 +118,4 @@ void TaildropSender::onJobResult(TaildropSendJob *job)
         KNotification::event(QStringLiteral("taildrop-sent"), tr("Taildrop"), text, QStringLiteral("document-send"));
     }
 }
+} // namespace Taildrop

@@ -19,7 +19,8 @@
 #include "property_list_model.hpp"
 #include "status/login_profile.hpp"
 #include "status/status.hpp"
-#include "taildrop/taildrop_sender.hpp"
+#include "taildrop/receiver.hpp"
+#include "taildrop/sender.hpp"
 
 using LoginProfileModelBase = PropertyListModel<LoginProfile, PropertyListModelOwnership::External>;
 
@@ -43,6 +44,8 @@ public:
     inline static Tailscale *s_instance = nullptr;
     static auto create(QQmlEngine * /*engine*/, QJSEngine * /*jsEngine*/) -> Tailscale *
     {
+        // main() keeps using it after the engine is gone, so the engine must not delete it.
+        QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
         return s_instance;
     }
     static void setQmlInstance(Tailscale *instance)
@@ -52,7 +55,8 @@ public:
 
     Q_PROPERTY(Status *status READ status CONSTANT FINAL)
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT FINAL)
-    Q_PROPERTY(TaildropSender *taildropSender READ taildropSender CONSTANT FINAL)
+    Q_PROPERTY(Taildrop::Sender *taildropSender READ taildropSender CONSTANT FINAL)
+    Q_PROPERTY(Taildrop::Receiver *taildropReceiver READ taildropReceiver CONSTANT FINAL)
     Q_PROPERTY(LoginProfileModel *loginProfiles READ loginProfileModel CONSTANT FINAL)
     Q_PROPERTY(QString currentLoginProfileId READ currentLoginProfileId BINDABLE bindableCurrentLoginProfileId NOTIFY currentLoginProfileIdChanged FINAL)
 
@@ -64,7 +68,8 @@ private:
 
     Status *mStatus;
     Preferences *mPreferences;
-    TaildropSender *mTaildropSender;
+    Taildrop::Sender *mTaildropSender;
+    Taildrop::Receiver *mTaildropReceiver;
     QMap<QString, LoginProfile *> mLoginProfiles;
     LoginProfileModel *mLoginProfileModel;
     QMap<QString, Pinger *> mPingers;
@@ -72,15 +77,21 @@ private:
     Q_OBJECT_BINDABLE_PROPERTY(Tailscale, QString, mCurrentLoginProfileId, &Tailscale::currentLoginProfileIdChanged)
 
 public:
-    explicit Tailscale(QObject *parent = nullptr)
+    // No default argument: QML would construct a second instance of its own instead of calling create().
+    explicit Tailscale(QObject *parent)
         : QObject(parent)
         , mStatus(new Status(this))
         , mPreferences(new Preferences(this))
-        , mTaildropSender(new TaildropSender(this))
+        , mTaildropSender(new Taildrop::Sender(this))
+        , mTaildropReceiver(new Taildrop::Receiver(this))
         , mLoginProfileModel(new LoginProfileModel(this))
         , mRefreshTimer(new QTimer(this))
     {
         refreshLoginProfiles();
+
+        // The inbox belongs to the login profile, and access to it depends on the operator.
+        connect(this, &Tailscale::currentLoginProfileIdChanged, mTaildropReceiver, &Taildrop::Receiver::scheduleRestart);
+        connect(mPreferences, &Preferences::operatorUserChanged, mTaildropReceiver, &Taildrop::Receiver::retryIfDenied);
 
         mRefreshTimer->setInterval(Config::refreshInterval());
         connect(mRefreshTimer, &QTimer::timeout, this, [this] {
@@ -104,9 +115,14 @@ public:
         return mPreferences;
     }
 
-    [[nodiscard]] auto taildropSender() const noexcept -> TaildropSender *
+    [[nodiscard]] auto taildropSender() const noexcept -> Taildrop::Sender *
     {
         return mTaildropSender;
+    }
+
+    [[nodiscard]] auto taildropReceiver() const noexcept -> Taildrop::Receiver *
+    {
+        return mTaildropReceiver;
     }
 
     [[nodiscard]] auto loginProfileModel() const noexcept -> LoginProfileModel *

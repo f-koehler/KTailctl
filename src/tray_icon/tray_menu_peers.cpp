@@ -18,7 +18,7 @@
 
 #include "logging_tray_icon.hpp"
 #include "status.hpp"
-#include "taildrop/taildrop_sender.hpp"
+#include "taildrop/sender.hpp"
 #include "tailscale.hpp"
 #include "tray_icon/tray_menu_util.hpp"
 #include "util.hpp"

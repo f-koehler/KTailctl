@@ -43,6 +43,17 @@ public:
     }
 };
 
+class DerivedItem : public SimpleItem
+{
+    Q_OBJECT
+    Q_PROPERTY(int extra MEMBER mExtra CONSTANT)
+
+    int mExtra = 7;
+
+public:
+    using SimpleItem::SimpleItem;
+};
+
 // ReSharper disable once CppRedundantTemplateArguments
 using OwningModel = PropertyListModel<SimpleItem, PropertyListModelOwnership::Owning>;
 using ExternalModel = PropertyListModel<SimpleItem, PropertyListModelOwnership::External>;
@@ -83,6 +94,17 @@ private Q_SLOTS:
         QVERIFY(roles.values().contains(QByteArrayLiteral("self")));
         QVERIFY(roles.values().contains(QByteArrayLiteral("label")));
         QVERIFY(roles.values().contains(QByteArrayLiteral("value")));
+    }
+
+    static void inheritedPropertiesAreRoles()
+    {
+        PropertyListModel<DerivedItem> model;
+        model.addItem(new DerivedItem(QStringLiteral("a"), 1));
+        const QModelIndex index = model.index(0, 0);
+
+        QCOMPARE(model.data(index, model.roleIndexForProperty("label")).toString(), QStringLiteral("a"));
+        QCOMPARE(model.data(index, model.roleIndexForProperty("extra")).toInt(), 7);
+        QCOMPARE(model.roleIndexForProperty("objectName"), -1);
     }
 
     static void dataReturnsCorrectPropertyValues()
