@@ -1,5 +1,6 @@
 #ifndef KTAILCTL_TAILSCALE_TAILDROP_RECEIVER_HPP
 #define KTAILCTL_TAILSCALE_TAILDROP_RECEIVER_HPP
+#include <qtypes.h>
 
 #include "property_list_model.hpp"
 #include "receive_job.hpp"
@@ -12,13 +13,11 @@
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <chrono>
 #include <memory>
-#include <qdatetime.h>
 #include <qtmetamacros.h>
 #include <thread>
 
 namespace Taildrop
 {
-class ReceiveLoop;
 struct ReceiveState;
 
 using ReceiveJobModelBase = PropertyListModel<ReceiveJob, PropertyListModelOwnership::External>;

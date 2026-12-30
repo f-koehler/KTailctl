@@ -1,8 +1,6 @@
 #include "job.hpp"
 #include <KJob>
 #include <QAtomicInteger>
-#include <kjob.h>
-#include <qatomic.h>
 #include <qtmetamacros.h>
 #include <qtypes.h>
 

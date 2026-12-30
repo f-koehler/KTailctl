@@ -1,14 +1,14 @@
 #ifndef KTAILCTL_TAILSCALE_TAILDROP_RECEIVE_JOB_HPP
 #define KTAILCTL_TAILSCALE_TAILDROP_RECEIVE_JOB_HPP
+#include <QObject>
+#include <QString>
 
 #include "job.hpp"
-#include <qchar.h>
 #include <qtmetamacros.h>
 #include <qtypes.h>
 
 namespace Taildrop
 {
-struct ReceiveJobState;
 
 class ReceiveJob : public Job
 {

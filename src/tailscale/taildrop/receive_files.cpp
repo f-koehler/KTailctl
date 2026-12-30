@@ -1,16 +1,24 @@
 #include "receive_files.hpp"
 
 #include <QByteArray>
+#include <QChar>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QIODevice>
+#include <QLatin1String>
+#include <QMessageLogger>
 #include <QRandomGenerator>
+#include <QStringBuilder>
+#include <QStringLiteral>
 #include <array>
 #include <cerrno>
 #include <cstdio>
 #include <fcntl.h>
+#include <qtypes.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 namespace Taildrop

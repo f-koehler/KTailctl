@@ -2,7 +2,6 @@
 #define KTAILCTL_TAILSCALE_TAILDROP_SEND_JOB_HPP
 
 #include "job.hpp"
-#include <KJob>
 #include <QList>
 #include <QObject>
 #include <QString>

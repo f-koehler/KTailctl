@@ -1,10 +1,23 @@
 #ifndef KTAILCTL_TAILSCALE_TAILDROP_RECEIVE_LOOP_HPP
 #define KTAILCTL_TAILSCALE_TAILDROP_RECEIVE_LOOP_HPP
 
+#include "job.hpp"
 #include "receive_files.hpp"
 #include "receiver.hpp"
+#include <QDateTime>
+#include <QHash>
+#include <QList>
+#include <QMetaObject>
+#include <QString>
+#include <Qt>
+#include <atomic>
+#include <chrono>
 #include <condition_variable>
+#include <memory>
 #include <mutex>
+#include <qtypes.h>
+#include <stop_token>
+#include <utility>
 
 namespace Taildrop
 {

@@ -1,15 +1,33 @@
 #include "receive_loop.hpp"
-#include "go_string.hpp"
-#include "logging_taildrop.hpp"
+// IWYU pragma: no_include <compare>
+// IWYU pragma: no_include <ratio>
+
+#include <QByteArray>
+#include <QCoreApplication>
+#include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonValue>
+#include <QLoggingCategory>
 #include <QStorageInfo>
+#include <QStringLiteral>
+#include <QUrl>
+#include <algorithm>
 #include <chrono>
-
-extern "C" {
+#include <cstdint>
+#include <cstdlib>
+#include <expected>
+#include <libktailctl_wrapper.h>
+#include <qscopeguard.h>
 #include <unistd.h>
-}
+
+#include "go_string.hpp"
+#include "ktailctl_config.h"
+#include "logging_taildrop.hpp"
 
 extern "C" void taildropReceiveProgressCallback(void *userdata, int64_t bytes)
 {

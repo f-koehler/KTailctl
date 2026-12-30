@@ -1,10 +1,10 @@
 #ifndef KTAILCTL_TAILSCALE_TAILDROP_JOB_HPP
 #define KTAILCTL_TAILSCALE_TAILDROP_JOB_HPP
+#include <qtypes.h>
 
 #include <KJob>
 #include <QObject>
 #include <QString>
-#include <qchar.h>
 #include <qtmetamacros.h>
 
 namespace Taildrop
