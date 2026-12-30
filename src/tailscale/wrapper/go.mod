@@ -2,7 +2,7 @@ module tailscale_wrapper
 
 go 1.27.5
 
-require tailscale.com v1.106.7
+require tailscale.com v1.106.8
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
