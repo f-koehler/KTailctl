@@ -34,9 +34,6 @@ public:
 
 /**
  * Moves the files that arrive via Taildrop from the inbox of tailscaled into the configured directory, like "tailscale file get --loop".
- *
- * A ReceiveLoop does the work on its own thread and reports back with queued calls. Everything here runs on the main thread. See
- * docs/taildrop-receiver.md.
  */
 class Receiver : public QObject
 {
