@@ -168,8 +168,11 @@ auto createPartFile(const QString &directory) -> std::expected<PartFile, QString
     return PartFile{.path = path, .fd = fd};
 }
 
-auto commitFile(const QString &partPath, const QString &directory, const QString &name, ConflictStrategy strategy, const std::stop_token &stop)
-    -> std::expected<QString, QString>
+auto commitFile(const QString &partPath, // NOSONAR: complexity slightly above the threshold, ok
+                const QString &directory,
+                const QString &name,
+                ConflictStrategy strategy,
+                const std::stop_token &stop) -> std::expected<QString, QString>
 {
     const QByteArray source = QFile::encodeName(partPath);
     const QDir dir(directory);

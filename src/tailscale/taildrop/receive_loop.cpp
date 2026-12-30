@@ -6,14 +6,18 @@
 #include <QJsonObject>
 #include <QStorageInfo>
 #include <chrono>
+
+extern "C" {
 #include <unistd.h>
+}
+
+extern "C" void taildropReceiveProgressCallback(void *userdata, int64_t bytes)
+{
+    static_cast<Taildrop::ReceiveState *>(userdata)->bytes.store(bytes);
+}
 
 namespace Taildrop
 {
-extern "C" void taildropReceiveProgressCallback(void *userdata, int64_t bytes)
-{
-    static_cast<ReceiveState *>(userdata)->bytes.store(bytes);
-}
 
 ReceiveState::~ReceiveState()
 {

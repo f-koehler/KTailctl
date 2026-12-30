@@ -194,7 +194,7 @@ void tailscaleTaildropRelease(GoUint64 /*jobID*/)
 
 // --- Tests ---------------------------------------------------------------------------------------------------------------------------------------------------
 
-class TestTaildropReceiver : public QObject
+class TestTaildropReceiver : public QObject // NOSONAR: a test class may have many methods
 {
     Q_OBJECT
 
@@ -503,8 +503,8 @@ private Q_SLOTS:
     void removesOldPartFile()
     {
         QVERIFY(QDir(mDir->path()).mkdir(".ktailctl-receive"));
-        const QString old_file = QStringLiteral(".ktailctl-receive/.ktailctl-receive-0.part");
-        const QString new_file = QStringLiteral(".ktailctl-receive/.ktailctl-receive-1.part");
+        const auto old_file = QStringLiteral(".ktailctl-receive/.ktailctl-receive-0.part");
+        const auto new_file = QStringLiteral(".ktailctl-receive/.ktailctl-receive-1.part");
         const auto writeAt = [this](const QString &name, int offsetSecs) {
             QFile file(path(name));
             QVERIFY(file.open(QIODevice::WriteOnly));
@@ -521,7 +521,7 @@ private Q_SLOTS:
 
     void cleanupLeavesDownloadsAlone()
     {
-        const QString name = QStringLiteral(".ktailctl-receive-report.part");
+        const auto name = QStringLiteral(".ktailctl-receive-report.part");
         write(name, "keep");
         QFile file(path(name));
         QVERIFY(file.open(QIODevice::ReadWrite));

@@ -27,6 +27,7 @@ target_sources(
         job.cpp
         receive_loop.hpp
         receive_loop.cpp
+        send_job_state.hpp
         ${CMAKE_CURRENT_BINARY_DIR}/logging_taildrop.cpp
 )
 target_include_directories(
