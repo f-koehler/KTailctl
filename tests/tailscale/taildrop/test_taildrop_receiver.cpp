@@ -48,6 +48,8 @@ struct Fake {
     QString listKind; // tailscaleTaildropWaitingFiles
     QString fetchKind; // tailscaleTaildropFetch
     QString deleteKind; // tailscaleTaildropDeleteFile
+    // When not empty, the next delete happens but reports a failure, and a file of the same name with this content arrives.
+    QByteArray arrivesOnLostDelete;
     // Makes tailscaleTaildropFetch hang until its job is cancelled, to test stopping during a transfer.
     bool blockFetch = false;
     // Set once a fetch has started and never reset, so a test can wait for the receiver to be in the middle of one.
@@ -64,6 +66,7 @@ struct Fake {
         listKind.clear();
         fetchKind.clear();
         deleteKind.clear();
+        arrivesOnLostDelete.clear();
         blockFetch = false;
         fetching = false;
         fetches = 0;
@@ -150,6 +153,10 @@ char *tailscaleTaildropDeleteFile(GoString *name)
     const std::scoped_lock lock(fake().mutex);
     if (!fake().deleteKind.isEmpty()) {
         return reply(fake().deleteKind);
+    }
+    if (!fake().arrivesOnLostDelete.isEmpty()) {
+        fake().inbox.insert(text(name), std::exchange(fake().arrivesOnLostDelete, {}));
+        return reply("other");
     }
     fake().inbox.remove(text(name));
     return reply({});
@@ -360,13 +367,19 @@ private Q_SLOTS:
         QTRY_COMPARE(content("a.txt"), "x");
         QTest::qWait(150);
         QCOMPARE(entries(), QStringList({"a.txt"}));
-        QCOMPARE(fake().locked([] {
-            return fake().fetches;
-        }),
-                 1);
         fake().locked([] {
             fake().deleteKind.clear();
         });
+        QTRY_COMPARE(inboxSize(), 0);
+    }
+
+    void unconfirmedDeleteDoesNotDiscardANewFile()
+    {
+        fake().arrivesOnLostDelete = "two";
+        deliver("a.txt", "one");
+        mReceiver->start();
+        QTRY_COMPARE(content("a (1).txt"), "two");
+        QCOMPARE(content("a.txt"), "one");
         QTRY_COMPARE(inboxSize(), 0);
     }
 

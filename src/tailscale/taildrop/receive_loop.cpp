@@ -140,30 +140,28 @@ void ReceiveLoop::receive(const InboxFile &file)
 {
     const Key key{file.name, file.size};
     const auto known = mRemembered.constFind(key);
-    if (known != mRemembered.cend()) {
-        if (known->saved) {
-            remove(file);
-            return;
-        }
-        if (std::chrono::steady_clock::now() < known->retryAt) {
-            return;
-        }
-    }
     const bool announce = known == mRemembered.cend();
+    if (!announce && std::chrono::steady_clock::now() < known->retryAt) {
+        return;
+    }
+    // A delete that failed may have happened anyway, and this be a new file of the same name and size. Only the content tells.
+    const QString savedAs = announce ? QString() : known->savedAs;
 
     if (!isSafeFileName(file.name)) {
         failed(file, QCoreApplication::translate("Taildrop", "Invalid file name"), announce, false);
         return;
     }
-    if (mStrategy == ConflictStrategy::Skip && pathExists(QDir(mDirectory).filePath(file.name))) {
+    if (savedAs.isEmpty() && mStrategy == ConflictStrategy::Skip && pathExists(QDir(mDirectory).filePath(file.name))) {
         failed(file, QCoreApplication::translate("Taildrop", "A file with this name exists already"), announce, false);
         return;
     }
 
     mRun->bytes.store(0);
-    post([file](Receiver &receiver) {
-        receiver.onFileStarted(file.name, file.size);
-    });
+    if (savedAs.isEmpty()) {
+        post([file](Receiver &receiver) {
+            receiver.onFileStarted(file.name, file.size);
+        });
+    }
 
     const auto part = createPartFile(mDirectory);
     if (!part) {
@@ -189,6 +187,14 @@ void ReceiveLoop::receive(const InboxFile &file)
         return;
     }
 
+    if (!savedAs.isEmpty() && sameContent(part->path, savedAs)) {
+        post([file](Receiver &receiver) {
+            receiver.removeFailedJobsForFile(file.name, file.size);
+        });
+        remove(file, savedAs);
+        return;
+    }
+
     const auto saved = commitFile(part->path, mDirectory, file.name, mStrategy, mStop);
     if (!saved) {
         if (!mStop.stop_requested()) {
@@ -199,10 +205,10 @@ void ReceiveLoop::receive(const InboxFile &file)
     post([file](Receiver &receiver) {
         receiver.onFileSaved(file.name, file.size);
     });
-    remove(file);
+    remove(file, *saved);
 }
 
-void ReceiveLoop::remove(const InboxFile &file)
+void ReceiveLoop::remove(const InboxFile &file, const QString &savedAs)
 {
     GoStringHolder name(file.name);
     const InboxResult result = parseResult(tailscaleTaildropDeleteFile(name.get()));
@@ -211,7 +217,9 @@ void ReceiveLoop::remove(const InboxFile &file)
         return;
     }
     qCWarning(Logging::Taildrop) << "Cannot remove" << file.name << "from the inbox:" << result.error;
-    mRemembered[{file.name, file.size}].saved = true;
+    RememberedFile &entry = mRemembered[{file.name, file.size}];
+    entry.savedAs = savedAs;
+    backOff(entry);
     if (result.kind == u"accessDenied") {
         end(result.error, true);
     }
@@ -221,8 +229,7 @@ void ReceiveLoop::failed(const InboxFile &file, const QString &error, bool annou
 {
     RememberedFile &entry = mRemembered[{file.name, file.size}];
     if (backoff) {
-        entry.delay = entry.delay.count() == 0 ? mRetryPause : std::min(entry.delay * 2, mRetryPause * MaxBackoffFactor);
-        entry.retryAt = std::chrono::steady_clock::now() + entry.delay;
+        backOff(entry);
     }
     qCWarning(Logging::Taildrop) << "Failed to receive" << file.name << ":" << error;
     if (announce || backoff) {
@@ -230,6 +237,12 @@ void ReceiveLoop::failed(const InboxFile &file, const QString &error, bool annou
             receiver.onFileFailed(file.name, file.size, error, announce);
         });
     }
+}
+
+void ReceiveLoop::backOff(RememberedFile &entry) const
+{
+    entry.delay = entry.delay.count() == 0 ? mRetryPause : std::min(entry.delay * 2, mRetryPause * MaxBackoffFactor);
+    entry.retryAt = std::chrono::steady_clock::now() + entry.delay;
 }
 
 void ReceiveLoop::pause()

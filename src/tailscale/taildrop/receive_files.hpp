@@ -24,6 +24,9 @@ using ConflictStrategy = Config::EnumTaildropReceiveConflictStrategy::type;
 /// Where partial downloads are kept: a private directory on the same filesystem as directory. Only what is in there may be cleaned up.
 [[nodiscard]] auto stagingDirectory(const QString &directory) -> QString;
 
+/// Whether other is a regular file with the same bytes as the file at path.
+[[nodiscard]] auto sameContent(const QString &path, const QString &other) -> bool;
+
 struct PartFile {
     QString path;
     int fd = -1; // open for writing, the caller closes it

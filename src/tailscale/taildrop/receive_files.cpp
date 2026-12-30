@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QRandomGenerator>
 #include <array>
 #include <cerrno>
@@ -119,6 +120,24 @@ auto pathExists(const QString &path) -> bool
 {
     struct stat info{};
     return ::lstat(QFile::encodeName(path).constData(), &info) == 0;
+}
+
+auto sameContent(const QString &path, const QString &other) -> bool
+{
+    constexpr qint64 chunkSize = 64 * 1024;
+    const QFileInfo info(other);
+    QFile first(path);
+    QFile second(other);
+    if (info.isSymLink() || !info.isFile() || !first.open(QIODevice::ReadOnly) || !second.open(QIODevice::ReadOnly) || first.size() != second.size()) {
+        return false;
+    }
+    while (!first.atEnd()) {
+        const QByteArray chunk = first.read(chunkSize);
+        if (chunk.isEmpty() || chunk != second.read(chunkSize)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 auto stagingDirectory(const QString &directory) -> QString

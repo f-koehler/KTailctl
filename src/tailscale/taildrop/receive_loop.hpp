@@ -39,7 +39,7 @@ private:
     };
 
     struct RememberedFile {
-        bool saved = false; // only the delete is left to do
+        QString savedAs; // set if saved but maybe still in the inbox
         std::chrono::milliseconds delay{0}; // backoff
         std::chrono::steady_clock::time_point retryAt{};
     };
@@ -70,10 +70,12 @@ private:
 
     void receive(const InboxFile &file);
 
-    // Removes a saved file from the inbox. Also done when stopping, or it would be received again.
-    void remove(const InboxFile &file);
+    // Removes a file that was saved as savedAs from the inbox. Also done when stopping, or it would be received again.
+    void remove(const InboxFile &file, const QString &savedAs);
 
     void failed(const InboxFile &file, const QString &error, bool announce, bool backoff);
+
+    void backOff(RememberedFile &entry) const;
 
     // Returns early if the run is stopped.
     void pause();
