@@ -10,6 +10,7 @@
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <chrono>
 #include <memory>
+#include <qdatetime.h>
 #include <qtmetamacros.h>
 #include <thread>
 

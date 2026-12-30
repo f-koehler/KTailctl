@@ -19,6 +19,11 @@
 #include <cstdlib>
 #include <libktailctl_wrapper.h>
 #include <mutex>
+#include <qcontainerfwd.h>
+#include <qdatetime.h>
+#include <qdir.h>
+#include <qfileinfo.h>
+#include <qhashfunctions.h>
 #include <utility>
 
 #include "ktailctl_config.h"
@@ -104,11 +109,13 @@ public:
         , mRetryPause(retryPause)
         , mRun(std::move(run))
         , mStop(std::move(stop))
+        , mStartTime(QDateTime::currentDateTime())
     {
     }
 
     void run()
     {
+        mStartTime = QDateTime::currentDateTime();
         if (const QString error = checkDirectory(); !error.isEmpty()) {
             end(error, false);
             return;
@@ -200,6 +207,15 @@ private:
             return probe.error();
         }
         QFile::remove(*probe);
+
+        // remove old partial downloads
+        std::ranges::for_each(QDir(mDirectory).entryInfoList({QStringLiteral(".ktailctl-receive-*.part")}, QDir::Files | QDir::Hidden),
+                              [this](const QFileInfo &info) {
+                                  if (info.lastModified() < mStartTime) {
+                                      QFile::remove(info.filePath());
+                                  }
+                              });
+
         return {};
     }
 
@@ -330,6 +346,7 @@ private:
     QHash<Key, RememberedFile> mRemembered;
     std::mutex mMutex;
     std::condition_variable_any mWakeUp; // NOSONAR: std::condition_variable cannot wait on a std::stop_token
+    QDateTime mStartTime; // to prune old partial files
 };
 } // namespace Taildrop
 

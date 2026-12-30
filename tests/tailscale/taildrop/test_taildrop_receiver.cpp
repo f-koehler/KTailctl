@@ -12,6 +12,9 @@
 #include <cstring>
 #include <libktailctl_wrapper.h>
 #include <mutex>
+#include <qdatetime.h>
+#include <qdir.h>
+#include <qfiledevice.h>
 #include <qtestcase.h>
 #include <qtestsupport_core.h>
 #include <set>
@@ -427,6 +430,24 @@ private Q_SLOTS:
         mReceiver->start();
         QTest::qWait(100);
         QCOMPARE(jobs(), 1);
+    }
+
+    void removesOldPartFile()
+    {
+        const QString old_file = QStringLiteral(".ktailctl-receive-0.part");
+        const QString new_file = QStringLiteral(".ktailctl-receive-1.part");
+        const auto writeAt = [this](const QString &name, int offsetSecs) {
+            QFile file(path(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("test");
+            file.flush();
+            QVERIFY(file.setFileTime(QDateTime::currentDateTime().addSecs(offsetSecs), QFileDevice::FileModificationTime));
+        };
+        writeAt(old_file, -10);
+        writeAt(new_file, 10);
+        mReceiver->start();
+        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
+        QCOMPARE(entries(), QStringList({new_file}));
     }
 };
 
