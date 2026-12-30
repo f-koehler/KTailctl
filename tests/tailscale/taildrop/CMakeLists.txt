@@ -1,8 +1,8 @@
 add_ktailctl_test(test_taildrop_receive_job
     SOURCES
         test_taildrop_receive_job.cpp
-        ${CMAKE_SOURCE_DIR}/src/tailscale/taildrop/taildrop_job.cpp
-        ${CMAKE_SOURCE_DIR}/src/tailscale/taildrop/taildrop_receive_job.cpp
+        ${CMAKE_SOURCE_DIR}/src/tailscale/taildrop/job.cpp
+        ${CMAKE_SOURCE_DIR}/src/tailscale/taildrop/receive_job.cpp
     LIBS KF6::CoreAddons
 )
 
@@ -18,11 +18,11 @@ set(_taildrop ${CMAKE_SOURCE_DIR}/src/tailscale/taildrop)
 add_ktailctl_test(test_taildrop_receiver
     SOURCES
         test_taildrop_receiver.cpp
-        ${_taildrop}/taildrop_job.cpp
-        ${_taildrop}/taildrop_receive_job.cpp
-        ${_taildrop}/taildrop_receive_files.cpp
-        ${_taildrop}/taildrop_receiver.cpp
-        ${_taildrop}/taildrop_receive_loop.cpp
+        ${_taildrop}/job.cpp
+        ${_taildrop}/receive_job.cpp
+        ${_taildrop}/receive_files.cpp
+        ${_taildrop}/receiver.cpp
+        ${_taildrop}/receive_loop.cpp
     LIBS KF6::CoreAddons KF6::ConfigCore KF6::ConfigGui KF6::Notifications
 )
 ecm_qt_declare_logging_category(test_taildrop_receiver

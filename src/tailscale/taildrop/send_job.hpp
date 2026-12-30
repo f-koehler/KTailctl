@@ -1,7 +1,7 @@
-#ifndef KTAILCTL_TAILDROP_SEND_JOB_HPP
-#define KTAILCTL_TAILDROP_SEND_JOB_HPP
+#ifndef KTAILCTL_TAILSCALE_TAILDROP_SEND_JOB_HPP
+#define KTAILCTL_TAILSCALE_TAILDROP_SEND_JOB_HPP
 
-#include "taildrop_job.hpp"
+#include "job.hpp"
 #include <KJob>
 #include <QList>
 #include <QObject>
@@ -15,7 +15,6 @@
 namespace Taildrop
 {
 struct SendJobState;
-}
 
 /**
  * Sends one or more local files to a single peer via Taildrop.
@@ -28,7 +27,7 @@ struct SendJobState;
  * Killing the job cancels the running transfer. Like every KJob, it deletes itself after emitting result() unless setAutoDelete(false) was called. The one
  * exception is a job that failed, which stays around until it is dismissed with dismiss().
  */
-class TaildropSendJob : public TaildropJob
+class SendJob : public Job
 {
     Q_OBJECT
 
@@ -41,17 +40,17 @@ public:
     /// Interval in which progress is pulled from the worker thread and published via the KJob API.
     static constexpr int ProgressIntervalMs = 250;
 
-    TaildropSendJob(QString peerId, QString peerName, QStringList files, QObject *parent = nullptr);
-    ~TaildropSendJob() override;
-    TaildropSendJob(const TaildropSendJob &) = delete;
-    TaildropSendJob(TaildropSendJob &&) = delete;
-    auto operator=(const TaildropSendJob &) -> TaildropSendJob & = delete;
-    auto operator=(TaildropSendJob &&) -> TaildropSendJob & = delete;
+    SendJob(QString peerId, QString peerName, QStringList files, QObject *parent = nullptr);
+    ~SendJob() override;
+    SendJob(const SendJob &) = delete;
+    SendJob(SendJob &&) = delete;
+    auto operator=(const SendJob &) -> SendJob & = delete;
+    auto operator=(SendJob &&) -> SendJob & = delete;
 
     void start() override;
 
     /// Cancels the transfer, for the UI. In contrast to kill(KJob::Quietly), which silently tears a job down, this still emits result() (with
-    /// KJob::KilledJobError), so that the TaildropSender notices that the job is gone. Does nothing if the job is already finished.
+    /// KJob::KilledJobError), so that the Sender notices that the job is gone. Does nothing if the job is already finished.
     Q_INVOKABLE void cancel();
 
     [[nodiscard]] auto peerId() const noexcept -> const QString &
@@ -91,7 +90,8 @@ private:
     qsizetype mLastReportedFile = -1;
     bool mWorkerStarted = false;
     QTimer *mProgressTimer;
-    std::shared_ptr<Taildrop::SendJobState> mState;
+    std::shared_ptr<SendJobState> mState;
 };
+} // namespace Taildrop
 
-#endif // KTAILCTL_TAILDROP_SEND_JOB_HPP
+#endif

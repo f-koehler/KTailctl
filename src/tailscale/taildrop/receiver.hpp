@@ -1,8 +1,8 @@
-#ifndef KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_RECEIVER_HPP
-#define KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_RECEIVER_HPP
+#ifndef KTAILCTL_TAILSCALE_TAILDROP_RECEIVER_HPP
+#define KTAILCTL_TAILSCALE_TAILDROP_RECEIVER_HPP
 
 #include "property_list_model.hpp"
-#include "taildrop_receive_job.hpp"
+#include "receive_job.hpp"
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -18,38 +18,37 @@
 
 namespace Taildrop
 {
-class TaildropReceiveLoop;
+class ReceiveLoop;
 struct ReceiveState;
-} // namespace Taildrop
 
-using TaildropReceiveJobModelBase = PropertyListModel<TaildropReceiveJob, PropertyListModelOwnership::External>;
+using ReceiveJobModelBase = PropertyListModel<ReceiveJob, PropertyListModelOwnership::External>;
 
-class TaildropReceiveJobModel : public TaildropReceiveJobModelBase
+class ReceiveJobModel : public ReceiveJobModelBase
 {
     Q_OBJECT
     QML_ANONYMOUS
 
 public:
-    using TaildropReceiveJobModelBase::TaildropReceiveJobModelBase;
+    using ReceiveJobModelBase::ReceiveJobModelBase;
 };
 
 /**
  * Moves the files that arrive via Taildrop from the inbox of tailscaled into the configured directory, like "tailscale file get --loop".
  *
- * A Taildrop::ReceiveLoop does the work on its own thread and reports back with queued calls. Everything here runs on the main thread. See
+ * A ReceiveLoop does the work on its own thread and reports back with queued calls. Everything here runs on the main thread. See
  * docs/taildrop-receiver.md.
  */
-class TaildropReceiver : public QObject
+class Receiver : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
+    QML_NAMED_ELEMENT(TaildropReceiver)
     QML_UNCREATABLE("Access the TaildropReceiver via Tailscale.taildropReceiver")
 
     Q_PROPERTY(State state READ state NOTIFY stateChanged FINAL)
     /// Whether the loop is running. It may be running in the Error state, while it retries.
     Q_PROPERTY(bool running READ running NOTIFY stateChanged FINAL)
     Q_PROPERTY(QString lastError READ lastError NOTIFY stateChanged FINAL)
-    Q_PROPERTY(TaildropReceiveJobModel *jobModel READ jobModel CONSTANT FINAL)
+    Q_PROPERTY(Taildrop::ReceiveJobModel *jobModel READ jobModel CONSTANT FINAL)
 
 public:
     enum class State {
@@ -62,12 +61,12 @@ public:
     Q_ENUM(State)
 
     /// retryPause is how long to wait after a failure, shorter in tests.
-    explicit TaildropReceiver(QObject *parent = nullptr, std::chrono::milliseconds retryPause = std::chrono::seconds(5));
-    ~TaildropReceiver() override;
-    TaildropReceiver(const TaildropReceiver &) = delete;
-    TaildropReceiver(TaildropReceiver &&) = delete;
-    auto operator=(const TaildropReceiver &) -> TaildropReceiver & = delete;
-    auto operator=(TaildropReceiver &&) -> TaildropReceiver & = delete;
+    explicit Receiver(QObject *parent = nullptr, std::chrono::milliseconds retryPause = std::chrono::seconds(5));
+    ~Receiver() override;
+    Receiver(const Receiver &) = delete;
+    Receiver(Receiver &&) = delete;
+    auto operator=(const Receiver &) -> Receiver & = delete;
+    auto operator=(Receiver &&) -> Receiver & = delete;
 
     /// Reads the config and starts the loop, does nothing if it is running.
     Q_INVOKABLE void start();
@@ -90,7 +89,7 @@ public:
     {
         return mLastError;
     }
-    [[nodiscard]] auto jobModel() const noexcept -> TaildropReceiveJobModel *
+    [[nodiscard]] auto jobModel() const noexcept -> ReceiveJobModel *
     {
         return mJobModel;
     }
@@ -99,9 +98,9 @@ Q_SIGNALS:
     void stateChanged();
 
 private:
-    friend class Taildrop::TaildropReceiveLoop;
+    friend class ReceiveLoop;
 
-    // Queued from the loop, and dropped if its run is over, see Taildrop::ReceiveLoop::post().
+    // Queued from the loop, and dropped if its run is over, see ReceiveLoop::post().
     void onFileStarted(const QString &name, qint64 size);
     void onFileSaved(const QString &name, qint64 size);
     void onFileFailed(const QString &name, qint64 size, const QString &error, bool notify);
@@ -109,8 +108,8 @@ private:
 
     void setState(State state, const QString &error = {});
     void halt();
-    auto createJob(const QString &name, qint64 size) -> TaildropReceiveJob *;
-    void removeJob(TaildropReceiveJob *job);
+    auto createJob(const QString &name, qint64 size) -> ReceiveJob *;
+    void removeJob(ReceiveJob *job);
     void removeFailedJobsForFile(const QString &name, qint64 size);
     void pollProgress();
     void sendNotifications();
@@ -119,15 +118,16 @@ private:
     QString mLastError;
     bool mDenied = false;
     std::chrono::milliseconds mRetryPause;
-    TaildropReceiveJobModel *mJobModel;
-    QPointer<TaildropReceiveJob> mCurrentJob;
+    ReceiveJobModel *mJobModel;
+    QPointer<ReceiveJob> mCurrentJob;
     QTimer *mProgressTimer;
     QTimer *mRestartTimer;
     QTimer *mNotifyTimer;
     QStringList mSavedNotPosted;
     QStringList mFailedNotPosted;
-    std::shared_ptr<Taildrop::ReceiveState> mRun; // of the current run
+    std::shared_ptr<ReceiveState> mRun; // of the current run
     std::jthread mThread;
 };
+} // namespace Taildrop
 
 #endif

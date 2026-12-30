@@ -1,7 +1,9 @@
 #include <QSignalSpy>
 #include <QTest>
 
-#include "tailscale/taildrop/taildrop_receive_job.hpp"
+#include "tailscale/taildrop/receive_job.hpp"
+
+using namespace Taildrop;
 
 class TestTaildropReceiveJob : public QObject
 {
@@ -10,12 +12,12 @@ class TestTaildropReceiveJob : public QObject
 private Q_SLOTS:
     static void jobIdsAreUnique()
     {
-        QVERIFY(nextTaildropJobId() != nextTaildropJobId());
+        QVERIFY(nextJobId() != nextJobId());
     }
 
     static void succeeds()
     {
-        TaildropReceiveJob job(QStringLiteral("a.txt"), 10);
+        ReceiveJob job(QStringLiteral("a.txt"), 10);
         job.setAutoDelete(false);
         QSignalSpy result(&job, &KJob::result);
         job.start();
@@ -38,7 +40,7 @@ private Q_SLOTS:
 
     static void fails()
     {
-        TaildropReceiveJob job(QStringLiteral("a.txt"), 10);
+        ReceiveJob job(QStringLiteral("a.txt"), 10);
         QSignalSpy result(&job, &KJob::result);
         job.start();
         job.failReceive(QStringLiteral("disk full"));
@@ -50,7 +52,7 @@ private Q_SLOTS:
 
     static void aborts()
     {
-        TaildropReceiveJob job(QStringLiteral("a.txt"), 0);
+        ReceiveJob job(QStringLiteral("a.txt"), 0);
         job.setAutoDelete(false);
         QSignalSpy result(&job, &KJob::result);
         job.start();

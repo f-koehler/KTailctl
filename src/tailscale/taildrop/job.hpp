@@ -1,5 +1,5 @@
-#ifndef KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_JOB_HPP
-#define KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_JOB_HPP
+#ifndef KTAILCTL_TAILSCALE_TAILDROP_JOB_HPP
+#define KTAILCTL_TAILSCALE_TAILDROP_JOB_HPP
 
 #include <KJob>
 #include <QObject>
@@ -7,9 +7,11 @@
 #include <qchar.h>
 #include <qtmetamacros.h>
 
-[[nodiscard]] auto nextTaildropJobId() -> quint64;
+namespace Taildrop
+{
+[[nodiscard]] auto nextJobId() -> quint64;
 
-class TaildropJob : public KJob
+class Job : public KJob
 {
     Q_OBJECT
     /// Name of the file being transferred, or of the last one once all are done.
@@ -22,12 +24,12 @@ class TaildropJob : public KJob
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY failedChanged FINAL)
 
 public:
-    explicit TaildropJob(QObject *parent = nullptr);
-    ~TaildropJob() override = default;
-    TaildropJob(const TaildropJob &) = delete;
-    TaildropJob(TaildropJob &&) = delete;
-    auto operator=(const TaildropJob &) -> TaildropJob & = delete;
-    auto operator=(TaildropJob &&) -> TaildropJob & = delete;
+    explicit Job(QObject *parent = nullptr);
+    ~Job() override = default;
+    Job(const Job &) = delete;
+    Job(Job &&) = delete;
+    auto operator=(const Job &) -> Job & = delete;
+    auto operator=(Job &&) -> Job & = delete;
 
     /// Dismisses a job, emits dismissed() if it is a failed job
     Q_INVOKABLE void dismiss();
@@ -55,5 +57,6 @@ private:
     QString mCurrentFileName;
     QString mErrorMessage;
 };
+} // namespace Taildrop
 
 #endif

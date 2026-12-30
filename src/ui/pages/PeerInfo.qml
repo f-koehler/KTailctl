@@ -214,7 +214,7 @@ FormCard.FormCardPage {
                 delegate: FormCard.AbstractFormDelegate {
                     id: transfer
 
-                    // The TaildropSendJob itself, needed to cancel or dismiss it
+                    // The Taildrop::SendJob itself, needed to cancel or dismiss it
                     required property var self
                     required property string currentFileName
                     required property int fileCount

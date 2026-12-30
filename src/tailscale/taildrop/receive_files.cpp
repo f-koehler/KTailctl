@@ -1,4 +1,4 @@
-#include "taildrop_receive_files.hpp"
+#include "receive_files.hpp"
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -12,6 +12,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+namespace Taildrop
+{
 namespace
 {
 constexpr int MaxNumberedNames = 99;
@@ -99,8 +101,6 @@ auto syncDirectory(const QString &directory) -> int
 }
 } // namespace
 
-namespace Taildrop
-{
 auto isSafeFileName(const QString &name) -> bool
 {
     return !name.isEmpty() && name != QLatin1String(".") && name != QLatin1String("..") && !name.contains(u'/') && !name.contains(u'\\')

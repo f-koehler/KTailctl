@@ -1,23 +1,25 @@
-#include "taildrop_receive_job.hpp"
+#include "receive_job.hpp"
 
 #include <KJob>
 #include <QString>
 #include <algorithm>
 
-TaildropReceiveJob::TaildropReceiveJob(const QString &fileName, qint64 fileSize, QObject *parent)
-    : TaildropJob(parent)
+namespace Taildrop
+{
+ReceiveJob::ReceiveJob(const QString &fileName, qint64 fileSize, QObject *parent)
+    : Job(parent)
     , mFileSize(fileSize)
 {
     setCurrentFileName(fileName);
 }
 
-void TaildropReceiveJob::start()
+void ReceiveJob::start()
 {
     // The receiver thread does the copying, there is nothing to launch here.
     setTotalAmount(KJob::Bytes, static_cast<qulonglong>(mFileSize));
 }
 
-void TaildropReceiveJob::setBytesReceived(qint64 num_bytes)
+void ReceiveJob::setBytesReceived(qint64 num_bytes)
 {
     const auto bytes = static_cast<qulonglong>(std::clamp<qint64>(num_bytes, 0, mFileSize));
     if (isFinished() || bytes == processedAmount(KJob::Bytes)) {
@@ -27,7 +29,7 @@ void TaildropReceiveJob::setBytesReceived(qint64 num_bytes)
     Q_EMIT progressChanged();
 }
 
-void TaildropReceiveJob::succeed()
+void ReceiveJob::succeed()
 {
     if (isFinished()) {
         return;
@@ -36,7 +38,7 @@ void TaildropReceiveJob::succeed()
     emitResult();
 }
 
-void TaildropReceiveJob::failReceive(const QString &errorMessage)
+void ReceiveJob::failReceive(const QString &errorMessage)
 {
     if (isFinished()) {
         return;
@@ -44,7 +46,7 @@ void TaildropReceiveJob::failReceive(const QString &errorMessage)
     fail(tr("Failed to receive %1: %2").arg(currentFileName(), errorMessage), errorMessage);
 }
 
-void TaildropReceiveJob::abort()
+void ReceiveJob::abort()
 {
     if (isFinished()) {
         return;
@@ -54,7 +56,8 @@ void TaildropReceiveJob::abort()
     emitResult();
 }
 
-auto TaildropReceiveJob::fileSize() const noexcept -> qint64
+auto ReceiveJob::fileSize() const noexcept -> qint64
 {
     return mFileSize;
 }
+} // namespace Taildrop

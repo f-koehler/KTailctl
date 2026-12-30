@@ -1,7 +1,7 @@
-#ifndef KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_RECEIVE_JOB_HPP
-#define KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_RECEIVE_JOB_HPP
+#ifndef KTAILCTL_TAILSCALE_TAILDROP_RECEIVE_JOB_HPP
+#define KTAILCTL_TAILSCALE_TAILDROP_RECEIVE_JOB_HPP
 
-#include "taildrop_job.hpp"
+#include "job.hpp"
 #include <qchar.h>
 #include <qtmetamacros.h>
 #include <qtypes.h>
@@ -9,15 +9,14 @@
 namespace Taildrop
 {
 struct ReceiveJobState;
-}
 
-class TaildropReceiveJob : public TaildropJob
+class ReceiveJob : public Job
 {
     Q_OBJECT
     Q_PROPERTY(qint64 fileSize READ fileSize CONSTANT FINAL)
 
 public:
-    TaildropReceiveJob(const QString &fileName, qint64 fileSize, QObject *parent = nullptr);
+    ReceiveJob(const QString &fileName, qint64 fileSize, QObject *parent = nullptr);
 
     void start() override;
 
@@ -31,5 +30,6 @@ public:
 private:
     qint64 mFileSize;
 };
+} // namespace Taildrop
 
 #endif

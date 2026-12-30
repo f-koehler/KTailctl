@@ -1,7 +1,7 @@
-#include "taildrop_receiver.hpp"
+#include "receiver.hpp"
 #include "ktailctl_config.h"
 #include "logging_taildrop.hpp"
-#include "taildrop_receive_loop.hpp"
+#include "receive_loop.hpp"
 #include "tailscale/go_string.hpp"
 #include <KNotification>
 #include <QDir>
@@ -23,6 +23,8 @@
 #include <qhashfunctions.h>
 #include <utility>
 
+namespace Taildrop
+{
 namespace
 {
 constexpr int ProgressIntervalMs = 250;
@@ -30,16 +32,16 @@ constexpr int RestartDelayMs = 500;
 constexpr int NotificationDelayMs = 1000;
 } // namespace
 
-TaildropReceiver::TaildropReceiver(QObject *parent, std::chrono::milliseconds retryPause)
+Receiver::Receiver(QObject *parent, std::chrono::milliseconds retryPause)
     : QObject(parent)
     , mRetryPause(retryPause)
-    , mJobModel(new TaildropReceiveJobModel(this))
+    , mJobModel(new ReceiveJobModel(this))
     , mProgressTimer(new QTimer(this))
     , mRestartTimer(new QTimer(this))
     , mNotifyTimer(new QTimer(this))
 {
     mProgressTimer->setInterval(ProgressIntervalMs);
-    connect(mProgressTimer, &QTimer::timeout, this, &TaildropReceiver::pollProgress);
+    connect(mProgressTimer, &QTimer::timeout, this, &Receiver::pollProgress);
 
     mRestartTimer->setInterval(RestartDelayMs);
     mRestartTimer->setSingleShot(true);
@@ -50,24 +52,24 @@ TaildropReceiver::TaildropReceiver(QObject *parent, std::chrono::milliseconds re
 
     mNotifyTimer->setInterval(NotificationDelayMs);
     mNotifyTimer->setSingleShot(true);
-    connect(mNotifyTimer, &QTimer::timeout, this, &TaildropReceiver::sendNotifications);
+    connect(mNotifyTimer, &QTimer::timeout, this, &Receiver::sendNotifications);
 
-    connect(Config::self(), &Config::taildropReceiveDirectoryChanged, this, &TaildropReceiver::scheduleRestart);
-    connect(Config::self(), &Config::taildropReceiveConflictStrategyChanged, this, &TaildropReceiver::scheduleRestart);
+    connect(Config::self(), &Config::taildropReceiveDirectoryChanged, this, &Receiver::scheduleRestart);
+    connect(Config::self(), &Config::taildropReceiveConflictStrategyChanged, this, &Receiver::scheduleRestart);
 }
 
-TaildropReceiver::~TaildropReceiver()
+Receiver::~Receiver()
 {
     halt();
 }
 
-void TaildropReceiver::start()
+void Receiver::start()
 {
     if (running()) {
         return;
     }
     mDenied = false;
-    mRun = std::make_shared<Taildrop::ReceiveState>();
+    mRun = std::make_shared<ReceiveState>();
     setState(State::Starting);
     mProgressTimer->start();
 
@@ -76,11 +78,11 @@ void TaildropReceiver::start()
                             strategy = Config::taildropReceiveConflictStrategy(),
                             pause = mRetryPause,
                             run = mRun](std::stop_token stop) {
-        Taildrop::TaildropReceiveLoop(this, directory, strategy, pause, run, std::move(stop)).run();
+        ReceiveLoop(this, directory, strategy, pause, run, std::move(stop)).run();
     });
 }
 
-void TaildropReceiver::stop()
+void Receiver::stop()
 {
     mRestartTimer->stop();
     mDenied = false;
@@ -88,21 +90,21 @@ void TaildropReceiver::stop()
     setState(State::Stopped);
 }
 
-void TaildropReceiver::scheduleRestart()
+void Receiver::scheduleRestart()
 {
     if (mState != State::Stopped) {
         mRestartTimer->start();
     }
 }
 
-void TaildropReceiver::retryIfDenied()
+void Receiver::retryIfDenied()
 {
     if (mDenied) {
         start();
     }
 }
 
-void TaildropReceiver::halt()
+void Receiver::halt()
 {
     if (!mRun) {
         return;
@@ -119,7 +121,7 @@ void TaildropReceiver::halt()
     }
 }
 
-void TaildropReceiver::setState(State state, const QString &error)
+void Receiver::setState(State state, const QString &error)
 {
     if (state == mState && error == mLastError) {
         return;
@@ -129,7 +131,7 @@ void TaildropReceiver::setState(State state, const QString &error)
     Q_EMIT stateChanged();
 }
 
-void TaildropReceiver::onLoopEnded(const QString &error, bool accessDenied)
+void Receiver::onLoopEnded(const QString &error, bool accessDenied)
 {
     qCWarning(Logging::Taildrop) << "Stopped receiving:" << error;
     halt();
@@ -137,15 +139,15 @@ void TaildropReceiver::onLoopEnded(const QString &error, bool accessDenied)
     setState(State::Error, error);
 }
 
-auto TaildropReceiver::createJob(const QString &name, qint64 size) -> TaildropReceiveJob *
+auto Receiver::createJob(const QString &name, qint64 size) -> ReceiveJob *
 {
-    auto *job = new TaildropReceiveJob(name, size, this);
+    auto *job = new ReceiveJob(name, size, this);
     const auto notifyChanged = [this, job] {
         mJobModel->notifyItemChanged(job);
     };
-    connect(job, &TaildropJob::progressChanged, this, notifyChanged);
-    connect(job, &TaildropJob::failedChanged, this, notifyChanged);
-    connect(job, &TaildropJob::dismissed, this, [this, job] {
+    connect(job, &Job::progressChanged, this, notifyChanged);
+    connect(job, &Job::failedChanged, this, notifyChanged);
+    connect(job, &Job::dismissed, this, [this, job] {
         removeJob(job);
     });
     // Failed jobs stay until they are dismissed.
@@ -159,44 +161,44 @@ auto TaildropReceiver::createJob(const QString &name, qint64 size) -> TaildropRe
     return job;
 }
 
-void TaildropReceiver::removeJob(TaildropReceiveJob *job)
+void Receiver::removeJob(ReceiveJob *job)
 {
     mJobModel->removeItem(mJobModel->indexOf(job));
     job->deleteLater();
 }
 
-void TaildropReceiver::removeFailedJobsForFile(const QString &name, qint64 size)
+void Receiver::removeFailedJobsForFile(const QString &name, qint64 size)
 {
     for (int row = mJobModel->rowCount({}) - 1; row >= 0; --row) {
-        TaildropReceiveJob *job = mJobModel->at(row);
+        ReceiveJob *job = mJobModel->at(row);
         if (job->failed() && job->currentFileName() == name && job->fileSize() == size) {
             removeJob(job);
         }
     }
 }
 
-void TaildropReceiver::onFileStarted(const QString &name, qint64 size)
+void Receiver::onFileStarted(const QString &name, qint64 size)
 {
     removeFailedJobsForFile(name, size);
     mCurrentJob = createJob(name, size);
     setState(State::Receiving);
 }
 
-void TaildropReceiver::onFileSaved(const QString &name, qint64 size)
+void Receiver::onFileSaved(const QString &name, qint64 size)
 {
     removeFailedJobsForFile(name, size);
 
-    TaildropReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
+    ReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
     mCurrentJob.clear();
     job->succeed();
     mSavedNotPosted.append(name);
     mNotifyTimer->start();
 }
 
-void TaildropReceiver::onFileFailed(const QString &name, qint64 size, const QString &error, bool notify)
+void Receiver::onFileFailed(const QString &name, qint64 size, const QString &error, bool notify)
 {
     removeFailedJobsForFile(name, size);
-    TaildropReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
+    ReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
     mCurrentJob.clear();
     job->failReceive(error);
 
@@ -206,14 +208,14 @@ void TaildropReceiver::onFileFailed(const QString &name, qint64 size, const QStr
     }
 }
 
-void TaildropReceiver::pollProgress()
+void Receiver::pollProgress()
 {
     if (mCurrentJob && mRun) {
         mCurrentJob->setBytesReceived(mRun->bytes.load());
     }
 }
 
-void TaildropReceiver::sendNotifications()
+void Receiver::sendNotifications()
 {
     // Names come from a remote peer and Plasma renders notification text as rich text.
     if (!mSavedNotPosted.isEmpty() && Config::self()->notificationTaildropReceiveCompleted()) {
@@ -228,3 +230,4 @@ void TaildropReceiver::sendNotifications()
     mSavedNotPosted.clear();
     mFailedNotPosted.clear();
 }
+} // namespace Taildrop

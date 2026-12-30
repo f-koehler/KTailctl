@@ -1,4 +1,4 @@
-#include "taildrop_receive_loop.hpp"
+#include "receive_loop.hpp"
 #include "go_string.hpp"
 #include "logging_taildrop.hpp"
 #include <QJsonArray>
@@ -7,9 +7,11 @@
 #include <QStorageInfo>
 #include <chrono>
 
+namespace Taildrop
+{
 extern "C" void taildropReceiveProgressCallback(void *userdata, int64_t bytes)
 {
-    static_cast<Taildrop::ReceiveState *>(userdata)->bytes.store(bytes);
+    static_cast<ReceiveState *>(userdata)->bytes.store(bytes);
 }
 
 namespace
@@ -18,15 +20,12 @@ constexpr std::chrono::seconds ListWait{3600};
 constexpr int MaxBackoffFactor = 60; // 5 minutes
 }
 
-namespace Taildrop
-{
-
-TaildropReceiveLoop::TaildropReceiveLoop(TaildropReceiver *receiver,
-                                         QString directory,
-                                         ConflictStrategy strategy,
-                                         std::chrono::milliseconds retryPause,
-                                         std::shared_ptr<ReceiveState> run,
-                                         std::stop_token stop)
+ReceiveLoop::ReceiveLoop(Receiver *receiver,
+                         QString directory,
+                         ConflictStrategy strategy,
+                         std::chrono::milliseconds retryPause,
+                         std::shared_ptr<ReceiveState> run,
+                         std::stop_token stop)
     : mReceiver(receiver)
     , mDirectory(std::move(directory))
     , mStrategy(strategy)
@@ -37,7 +36,7 @@ TaildropReceiveLoop::TaildropReceiveLoop(TaildropReceiver *receiver,
 {
 }
 
-void TaildropReceiveLoop::run()
+void ReceiveLoop::run()
 {
     mStartTime = QDateTime::currentDateTime();
     if (const QString error = checkDirectory(); !error.isEmpty()) {
@@ -56,20 +55,20 @@ void TaildropReceiveLoop::run()
             return;
         }
         if (!listing.error.isEmpty()) {
-            setState(TaildropReceiver::State::Error, listing.error);
+            setState(Receiver::State::Error, listing.error);
             pause();
             wait = std::chrono::seconds{0};
             continue;
         }
 
         forgetGone(listing.files);
-        setState(TaildropReceiver::State::Waiting);
+        setState(Receiver::State::Waiting);
         for (const InboxFile &file : listing.files) {
             if (mEnded || mStop.stop_requested()) {
                 return;
             }
             receive(file);
-            setState(TaildropReceiver::State::Waiting);
+            setState(Receiver::State::Waiting);
         }
 
         // Files that are left over keep a blocking wait from blocking.
@@ -82,22 +81,22 @@ void TaildropReceiveLoop::run()
     }
 }
 
-void TaildropReceiveLoop::setState(TaildropReceiver::State state, const QString &error)
+void ReceiveLoop::setState(Receiver::State state, const QString &error)
 {
-    post([state, error](TaildropReceiver &receiver) {
+    post([state, error](Receiver &receiver) {
         receiver.setState(state, error);
     });
 }
 
-void TaildropReceiveLoop::end(const QString &error, bool accessDenied)
+void ReceiveLoop::end(const QString &error, bool accessDenied)
 {
     mEnded = true;
-    post([error, accessDenied](TaildropReceiver &receiver) {
+    post([error, accessDenied](Receiver &receiver) {
         receiver.onLoopEnded(error, accessDenied);
     });
 }
 
-[[nodiscard]] auto TaildropReceiveLoop::checkDirectory() const -> QString
+[[nodiscard]] auto ReceiveLoop::checkDirectory() const -> QString
 {
     // Only the default is created: a directory the user chose may be on a disk that is not mounted.
     if (mDirectory == Config::self()->defaultTaildropReceiveDirectoryValue().toLocalFile()) {
@@ -126,7 +125,7 @@ void TaildropReceiveLoop::end(const QString &error, bool accessDenied)
     return {};
 }
 
-void TaildropReceiveLoop::forgetGone(const QList<InboxFile> &files)
+void ReceiveLoop::forgetGone(const QList<InboxFile> &files)
 {
     mRemembered.removeIf([&files](const auto &entry) {
         return std::ranges::none_of(files, [&entry](const InboxFile &file) {
@@ -135,7 +134,7 @@ void TaildropReceiveLoop::forgetGone(const QList<InboxFile> &files)
     });
 }
 
-void TaildropReceiveLoop::receive(const InboxFile &file)
+void ReceiveLoop::receive(const InboxFile &file)
 {
     const Key key{file.name, file.size};
     const auto known = mRemembered.constFind(key);
@@ -160,7 +159,7 @@ void TaildropReceiveLoop::receive(const InboxFile &file)
     }
 
     mRun->bytes.store(0);
-    post([file](TaildropReceiver &receiver) {
+    post([file](Receiver &receiver) {
         receiver.onFileStarted(file.name, file.size);
     });
 
@@ -195,13 +194,13 @@ void TaildropReceiveLoop::receive(const InboxFile &file)
         }
         return;
     }
-    post([file](TaildropReceiver &receiver) {
+    post([file](Receiver &receiver) {
         receiver.onFileSaved(file.name, file.size);
     });
     remove(file);
 }
 
-void TaildropReceiveLoop::remove(const InboxFile &file)
+void ReceiveLoop::remove(const InboxFile &file)
 {
     GoStringHolder name(file.name);
     const InboxResult result = parseResult(tailscaleTaildropDeleteFile(name.get()));
@@ -216,7 +215,7 @@ void TaildropReceiveLoop::remove(const InboxFile &file)
     }
 }
 
-void TaildropReceiveLoop::failed(const InboxFile &file, const QString &error, bool announce, bool backoff)
+void ReceiveLoop::failed(const InboxFile &file, const QString &error, bool announce, bool backoff)
 {
     RememberedFile &entry = mRemembered[{file.name, file.size}];
     if (backoff) {
@@ -225,13 +224,13 @@ void TaildropReceiveLoop::failed(const InboxFile &file, const QString &error, bo
     }
     qCWarning(Logging::Taildrop) << "Failed to receive" << file.name << ":" << error;
     if (announce || backoff) {
-        post([file, error, announce](TaildropReceiver &receiver) {
+        post([file, error, announce](Receiver &receiver) {
             receiver.onFileFailed(file.name, file.size, error, announce);
         });
     }
 }
 
-void TaildropReceiveLoop::pause()
+void ReceiveLoop::pause()
 {
     std::unique_lock lock(mMutex);
     mWakeUp.wait_for(lock, mStop, mRetryPause, [] {
@@ -239,7 +238,7 @@ void TaildropReceiveLoop::pause()
     });
 }
 
-auto TaildropReceiveLoop::parseResult(char *json) -> TaildropReceiveLoop::InboxResult
+auto ReceiveLoop::parseResult(char *json) -> ReceiveLoop::InboxResult
 {
     const std::unique_ptr<char, decltype(&free)> owner(json, &free);
     const QJsonObject object = QJsonDocument::fromJson(QByteArray(json)).object();
@@ -254,4 +253,5 @@ auto TaildropReceiveLoop::parseResult(char *json) -> TaildropReceiveLoop::InboxR
     }
     return result;
 }
-}
+
+} // namespace Taildrop

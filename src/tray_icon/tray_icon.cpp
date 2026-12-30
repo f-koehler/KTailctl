@@ -13,7 +13,7 @@
 #include "ktailctl_config.h"
 #include "peer_status.hpp"
 #include "status.hpp"
-#include "taildrop/taildrop_sender.hpp"
+#include "taildrop/sender.hpp"
 #include "tailscale.hpp"
 #include "tray_icon/tray_menu_accounts.hpp"
 #include "tray_icon/tray_menu_exit_nodes.hpp"
@@ -82,7 +82,7 @@ TrayIcon::TrayIcon(Tailscale *tailscale, QObject *parent)
 
     connect(mTailscale->status(), &Status::backendStateChanged, this, &TrayIcon::updateTooltip);
     connect(mTailscale->status(), &Status::exitNodeStatusChanged, this, &TrayIcon::updateTooltip);
-    connect(mTailscale->taildropSender(), &TaildropSender::activeJobCountChanged, this, &TrayIcon::updateTooltip);
+    connect(mTailscale->taildropSender(), &Taildrop::Sender::activeJobCountChanged, this, &TrayIcon::updateTooltip);
 
     updateIcon();
     updateTooltip();

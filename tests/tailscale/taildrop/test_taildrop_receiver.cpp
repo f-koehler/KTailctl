@@ -20,15 +20,17 @@
 #include <set>
 
 #include "ktailctl_config.h"
-#include "tailscale/taildrop/taildrop_receive_files.hpp"
-#include "tailscale/taildrop/taildrop_receiver.hpp"
+#include "tailscale/taildrop/receive_files.hpp"
+#include "tailscale/taildrop/receiver.hpp"
+
+using namespace Taildrop;
 
 using Strategy = Config::EnumTaildropReceiveConflictStrategy;
 using namespace std::chrono_literals;
 
 // --- The stub of the Go wrapper ------------------------------------------------------------------------------------------------------------------------------
 
-// The test binary does not link the Go library. Instead it defines the extern "C" functions below, so TaildropReceiver talks to Fake: an in-memory stand-in for
+// The test binary does not link the Go library. Instead it defines the extern "C" functions below, so Receiver talks to Fake: an in-memory stand-in for
 // the inbox of tailscaled. The tests fill the inbox with deliver() and make calls fail by setting one of the *Kind members to an error kind of the Go API
 // ("other", "accessDenied"); an empty *Kind means the call succeeds.
 //
@@ -173,7 +175,7 @@ class TestTaildropReceiver : public QObject
     Q_OBJECT
 
     std::unique_ptr<QTemporaryDir> mDir;
-    std::unique_ptr<TaildropReceiver> mReceiver;
+    std::unique_ptr<Receiver> mReceiver;
 
     auto path(const QString &name) const -> QString
     {
@@ -229,7 +231,7 @@ private Q_SLOTS:
         mDir = std::make_unique<QTemporaryDir>();
         Config::self()->setTaildropReceiveDirectory(QUrl::fromLocalFile(mDir->path()));
         Config::self()->setTaildropReceiveConflictStrategy(Strategy::Rename);
-        mReceiver = std::make_unique<TaildropReceiver>(nullptr, 20ms);
+        mReceiver = std::make_unique<Receiver>(nullptr, 20ms);
     }
 
     void cleanup()
@@ -239,7 +241,6 @@ private Q_SLOTS:
 
     void names()
     {
-        using namespace Taildrop;
         for (const auto &bad : {QString(), QString("."), QString(".."), QString("a/b"), QString("a\\b"), QString(QChar(u'\0'))}) {
             QVERIFY(!isSafeFileName(bad));
         }
@@ -261,7 +262,7 @@ private Q_SLOTS:
         part.write("data");
         part.close();
         write("a.txt", "old");
-        const auto saved = Taildrop::commitFile(part.fileName(), mDir->path(), "a.txt", Strategy::Rename);
+        const auto saved = commitFile(part.fileName(), mDir->path(), "a.txt", Strategy::Rename);
         QVERIFY(saved.has_value());
         QCOMPARE(*saved, path("a (1).txt"));
         QCOMPARE(content("a (1).txt"), "data");
@@ -278,7 +279,7 @@ private Q_SLOTS:
         QTRY_COMPARE(content("b.txt"), "two");
         QTRY_COMPARE(jobs(), 0);
         QCOMPARE(entries(), QStringList({"a.txt", "b.txt"}));
-        QCOMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
+        QCOMPARE(mReceiver->state(), Receiver::State::Waiting);
     }
 
     void renames()
@@ -374,15 +375,15 @@ private Q_SLOTS:
         QCOMPARE(jobs(), 0);
         QVERIFY(entries().isEmpty());
         QCOMPARE(inboxSize(), 1);
-        QCOMPARE(mReceiver->state(), TaildropReceiver::State::Stopped);
+        QCOMPARE(mReceiver->state(), Receiver::State::Stopped);
     }
 
     void stopInterruptsThePause()
     {
-        mReceiver = std::make_unique<TaildropReceiver>(nullptr, 1h);
+        mReceiver = std::make_unique<Receiver>(nullptr, 1h);
         fake().listKind = "other";
         mReceiver->start();
-        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Error);
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Error);
         QVERIFY(mReceiver->running());
         mReceiver->stop(); // would hang the test if the pause was not interrupted
         QVERIFY(!mReceiver->running());
@@ -392,11 +393,11 @@ private Q_SLOTS:
     {
         fake().listKind = "other";
         mReceiver->start();
-        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Error);
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Error);
         fake().locked([] {
             fake().listKind.clear();
         });
-        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Waiting);
     }
 
     void accessDeniedEndsTheLoopUntilRetried()
@@ -404,19 +405,19 @@ private Q_SLOTS:
         fake().listKind = "accessDenied";
         mReceiver->start();
         QTRY_VERIFY(!mReceiver->running());
-        QCOMPARE(mReceiver->state(), TaildropReceiver::State::Error);
+        QCOMPARE(mReceiver->state(), Receiver::State::Error);
         fake().listKind.clear();
         mReceiver->retryIfDenied();
-        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Waiting);
     }
 
     void restartsOnANewDirectory()
     {
         Config::self()->setTaildropReceiveDirectory(QUrl::fromLocalFile(path("missing")));
         mReceiver->start();
-        QTRY_VERIFY(!mReceiver->running() && mReceiver->state() == TaildropReceiver::State::Error);
+        QTRY_VERIFY(!mReceiver->running() && mReceiver->state() == Receiver::State::Error);
         Config::self()->setTaildropReceiveDirectory(QUrl::fromLocalFile(mDir->path()));
-        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Waiting);
     }
 
     void restartKeepsFailedRow()
@@ -446,7 +447,7 @@ private Q_SLOTS:
         writeAt(old_file, -10);
         writeAt(new_file, 10);
         mReceiver->start();
-        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Waiting);
         QCOMPARE(entries(), QStringList({new_file}));
     }
 
@@ -460,7 +461,7 @@ private Q_SLOTS:
             fake().fetchKind.clear();
             fake().blockFetch = true;
         });
-        QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Receiving);
+        QTRY_COMPARE(mReceiver->state(), Receiver::State::Receiving);
         QVERIFY(!failedJob());
         QCOMPARE(jobs(), 1);
     }

@@ -1,29 +1,28 @@
-#ifndef KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_RECEIVE_LOOP_HPP
-#define KTAILCTL_TAILSCALE_TAILDROP_TAILDROP_RECEIVE_LOOP_HPP
+#ifndef KTAILCTL_TAILSCALE_TAILDROP_RECEIVE_LOOP_HPP
+#define KTAILCTL_TAILSCALE_TAILDROP_RECEIVE_LOOP_HPP
 
-#include "taildrop_receive_files.hpp"
-#include "taildrop_receiver.hpp"
+#include "receive_files.hpp"
+#include "receiver.hpp"
 #include <condition_variable>
 #include <mutex>
 
 namespace Taildrop
 {
-
 struct ReceiveState {
-    const quint64 id = nextTaildropJobId();
+    const quint64 id = nextJobId();
     std::atomic<qint64> bytes{0}; // of the file being fetched, updated from a Go thread
 };
 
 /// The loop of one run of the receiver. Lives on the thread of the run and only talks to the receiver with queued calls.
-class TaildropReceiveLoop
+class ReceiveLoop
 {
 public:
-    TaildropReceiveLoop(TaildropReceiver *receiver,
-                        QString directory,
-                        ConflictStrategy strategy,
-                        std::chrono::milliseconds retryPause,
-                        std::shared_ptr<ReceiveState> run,
-                        std::stop_token stop);
+    ReceiveLoop(Receiver *receiver,
+                QString directory,
+                ConflictStrategy strategy,
+                std::chrono::milliseconds retryPause,
+                std::shared_ptr<ReceiveState> run,
+                std::stop_token stop);
 
     void run();
 
@@ -61,7 +60,7 @@ private:
             Qt::QueuedConnection);
     }
 
-    void setState(TaildropReceiver::State state, const QString &error = {});
+    void setState(Receiver::State state, const QString &error = {});
 
     void end(const QString &error, bool accessDenied);
 
@@ -80,9 +79,9 @@ private:
     void pause();
 
     // Takes ownership of the string returned by the wrapper.
-    static auto parseResult(char *json) -> TaildropReceiveLoop::InboxResult;
+    static auto parseResult(char *json) -> ReceiveLoop::InboxResult;
 
-    TaildropReceiver *mReceiver;
+    Receiver *mReceiver;
     const QString mDirectory;
     const ConflictStrategy mStrategy;
     const std::chrono::milliseconds mRetryPause;
@@ -94,6 +93,7 @@ private:
     std::condition_variable_any mWakeUp; // NOSONAR: std::condition_variable cannot wait on a std::stop_token
     QDateTime mStartTime; // to prune old partial files
 };
-}
+
+} // namespace Taildrop
 
 #endif

@@ -13,20 +13,20 @@ ecm_qt_declare_logging_category(
 target_sources(
     ktailctl
     PRIVATE
-        taildrop_send_job.hpp
-        taildrop_send_job.cpp
-        taildrop_sender.hpp
-        taildrop_sender.cpp
-        taildrop_receive_job.hpp
-        taildrop_receive_job.cpp
-        taildrop_receiver.hpp
-        taildrop_receiver.cpp
-        taildrop_receive_files.hpp
-        taildrop_receive_files.cpp
-        taildrop_job.hpp
-        taildrop_job.cpp
-        taildrop_receive_loop.hpp
-        taildrop_receive_loop.cpp
+        send_job.hpp
+        send_job.cpp
+        sender.hpp
+        sender.cpp
+        receive_job.hpp
+        receive_job.cpp
+        receiver.hpp
+        receiver.cpp
+        receive_files.hpp
+        receive_files.cpp
+        job.hpp
+        job.cpp
+        receive_loop.hpp
+        receive_loop.cpp
         ${CMAKE_CURRENT_BINARY_DIR}/logging_taildrop.cpp
 )
 target_include_directories(
