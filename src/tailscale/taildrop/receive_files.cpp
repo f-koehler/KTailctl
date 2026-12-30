@@ -162,6 +162,10 @@ auto commitFile(const QString &partPath, const QString &directory, const QString
         // Not QFile::link(), which makes a symlink.
         int error = ::link(source.constData(), target.constData()) == 0 ? 0 : errno;
         if (error != 0 && error != EEXIST) {
+            // No hard links (FAT, for example): unlike a copy, a rename cannot leave a cut-off file.
+            error = ::renameat2(AT_FDCWD, source.constData(), AT_FDCWD, target.constData(), RENAME_NOREPLACE) == 0 ? 0 : errno;
+        }
+        if (error != 0 && error != EEXIST) {
             error = copyNewFile(source, target, stop);
         }
         if (error == 0) {
