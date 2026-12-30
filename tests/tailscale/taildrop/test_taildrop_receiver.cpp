@@ -12,6 +12,8 @@
 #include <cstring>
 #include <libktailctl_wrapper.h>
 #include <mutex>
+#include <qtestcase.h>
+#include <qtestsupport_core.h>
 #include <set>
 
 #include "ktailctl_config.h"
@@ -412,6 +414,19 @@ private Q_SLOTS:
         QTRY_VERIFY(!mReceiver->running() && mReceiver->state() == TaildropReceiver::State::Error);
         Config::self()->setTaildropReceiveDirectory(QUrl::fromLocalFile(mDir->path()));
         QTRY_COMPARE(mReceiver->state(), TaildropReceiver::State::Waiting);
+    }
+
+    void restartKeepsFailedRow()
+    {
+        write("a.txt", "old");
+        Config::self()->setTaildropReceiveConflictStrategy(Strategy::Skip);
+        deliver("a.txt", "new");
+        mReceiver->start();
+        QTRY_VERIFY(failedJob());
+        mReceiver->stop();
+        mReceiver->start();
+        QTest::qWait(100);
+        QCOMPARE(jobs(), 1);
     }
 };
 

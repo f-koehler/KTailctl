@@ -469,6 +469,16 @@ void TaildropReceiver::removeJob(TaildropReceiveJob *job)
     job->deleteLater();
 }
 
+void TaildropReceiver::removeFailedJobsForFile(const QString &name, qint64 size)
+{
+    for (int row = mJobModel->rowCount({}) - 1; row >= 0; --row) {
+        TaildropReceiveJob *job = mJobModel->at(row);
+        if (job->failed() && job->currentFileName() == name && job->fileSize() == size) {
+            removeJob(job);
+        }
+    }
+}
+
 void TaildropReceiver::onFileStarted(const QString &name, qint64 size)
 {
     mCurrentJob = createJob(name, size);
@@ -477,13 +487,8 @@ void TaildropReceiver::onFileStarted(const QString &name, qint64 size)
 
 void TaildropReceiver::onFileSaved(const QString &name, qint64 size, const QString &path)
 {
-    // A retry that succeeded replaces the failure that is still shown.
-    for (int row = mJobModel->rowCount({}) - 1; row >= 0; --row) {
-        TaildropReceiveJob *job = mJobModel->at(row);
-        if (job->failed() && job->currentFileName() == name && job->fileSize() == size) {
-            removeJob(job);
-        }
-    }
+    removeFailedJobsForFile(name, size);
+
     // Silent retries have no job yet.
     TaildropReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
     mCurrentJob.clear();
@@ -494,6 +499,7 @@ void TaildropReceiver::onFileSaved(const QString &name, qint64 size, const QStri
 
 void TaildropReceiver::onFileFailed(const QString &name, qint64 size, const QString &error)
 {
+    removeFailedJobsForFile(name, size);
     TaildropReceiveJob *job = mCurrentJob ? mCurrentJob.data() : createJob(name, size);
     mCurrentJob.clear();
     job->failReceive(error);

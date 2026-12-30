@@ -111,6 +111,7 @@ private:
     void halt();
     auto createJob(const QString &name, qint64 size) -> TaildropReceiveJob *;
     void removeJob(TaildropReceiveJob *job);
+    void removeFailedJobsForFile(const QString &name, qint64 size);
     void pollProgress();
     void sendNotifications();
 
