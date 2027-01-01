@@ -128,9 +128,11 @@ nix run .#theme-breeze-dark
 nix run .#theme-breeze-light -- <command>    # run any other command
 ```
 
+The program sees a made-up tailnet (`nix/fake-tailscaled.py`), so screenshots contain no real device names and your real Tailscale is left alone. Ping, exit node selection, profile switching and start/stop work against the fake. To try Taildrop, send `Holiday photos.zip` from Downloads to an online peer, or press "Start receiving"; in the sandbox, `~/Downloads` is a temporary folder. The traffic graphs take up to five minutes to fill. Use `REAL_TAILSCALE=1 nix run .#theme-breeze-light` for your real tailnet.
+
 To take a screenshot, open the page you want, then type a name in the terminal and press Enter. Spectacle saves the window, including decoration and shadow, to `screenshots/<name>.png`. Ctrl-D quits.
 
-The window starts at 800x560, within Flathub's limit of 1000x700. The nested KWin renders at your compositor's scale, so set that to 2 for HiDPI screenshots (in sway: `swaymsg output <name> scale 2`). It also needs enough room: if your compositor tiles it into a small area, make it floating or fullscreen. The screenshots show your real tailnet, so check device names before publishing them.
+The window starts at 800x560, within Flathub's limit of 1000x700. The nested KWin renders at your compositor's scale, so set that to 2 for HiDPI screenshots (in sway: `swaymsg output <name> scale 2`). It also needs enough room: if your compositor tiles it into a small area, make it floating or fullscreen.
 
 Widget style, icons, color scheme and fonts all come from nixpkgs and nothing is read from your own setup. The program gets empty XDG directories (so its settings are not shared with your regular KTailctl) and its own D-Bus session, so it can run next to a regular instance, but it also has no tray or notification daemon. To try another theme, add an entry to `themesFor` in `flake.nix`.
 

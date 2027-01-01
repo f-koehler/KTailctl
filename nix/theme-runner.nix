@@ -6,6 +6,9 @@
 #   nix run .#theme-breeze-light                       # runs ./build/bin/ktailctl
 #   nix run .#theme-breeze-light -- <command>          # runs any other command
 #
+# The program sees a made-up tailnet served by fake-tailscaled.py, so that no real
+# device names end up in screenshots. REAL_TAILSCALE=1 uses the real daemon.
+#
 # Screenshots are taken with Spectacle, including the window decoration and
 # shadow: type a name in the terminal to save ./screenshots/<name>.png. The
 # nested KWin renders at the scale of the outer compositor (it cannot be set
@@ -81,7 +84,9 @@ let
   session = pkgs.writeShellApplication {
     name = "${name}-session";
     runtimeInputs = [
+      pkgs.bubblewrap
       pkgs.coreutils
+      pkgs.python3
       kf.kwin
       kf.spectacle
     ];
@@ -110,7 +115,26 @@ let
 
       export WAYLAND_DISPLAY="$socket" QT_QPA_PLATFORM=wayland
       unset DISPLAY
-      "$@" &
+
+      # A made-up tailnet, see fake-tailscaled.py, unless the real one is asked for.
+      sandbox=()
+      if [ -z "''${REAL_TAILSCALE:-}" ]; then
+        fake="$XDG_STATE_HOME/fake"
+        mkdir -p "$fake/run" "$fake/downloads" "$HOME/Downloads"
+        truncate -s 64M "$fake/downloads/Holiday photos.zip"
+        python3 ${./fake-tailscaled.py} "$fake/run/tailscaled.sock" &
+        daemon=$!
+        until [ -S "$fake/run/tailscaled.sock" ]; do
+          kill -0 "$daemon"
+          sleep 0.1
+        done
+        # Put the fake socket where the program expects the real one, and keep fake
+        # transfers out of ~/Downloads.
+        # shortcut: /run/tailscale has to exist, i.e. tailscale must be installed
+        sandbox=(bwrap --die-with-parent --dev-bind / /
+          --bind "$fake/run" /run/tailscale --bind "$fake/downloads" "$HOME/Downloads" --)
+      fi
+      "''${sandbox[@]}" "$@" &
 
       mkdir -p screenshots
       echo "${name}: type a name + Enter to save screenshots/<name>.png, Ctrl-D to quit"
