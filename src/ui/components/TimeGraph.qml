@@ -122,7 +122,7 @@ Canvas {
         ctx.clearRect(0, 0, width, height);
 
         const fontPx = Kirigami.Theme.smallFont.pixelSize;
-        ctx.font = fontPx + "px " + Kirigami.Theme.smallFont.family;
+        ctx.font = fontPx + "px \"" + Kirigami.Theme.smallFont.family + "\"";
         ctx.textBaseline = "middle";
 
         // Gridlines and y-axis labels at 0, 50% and 100% of each half.
