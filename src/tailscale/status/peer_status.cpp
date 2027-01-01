@@ -35,8 +35,9 @@ void PeerStatus::updateFromJson(QJsonObject &json)
     mCurrentAddress = json.take(QStringLiteral("CurrentAddress")).toString();
     mRelay = json.take(QStringLiteral("Relay")).toString();
     mPeerRelay = json.take(QStringLiteral("PeerRelay")).toString();
-    mReceivedBytes = json.take(QStringLiteral("ReceivedBytes")).toInteger();
-    mTransmittedBytes = json.take(QStringLiteral("TransmittedBytes")).toInteger();
+    mReceivedBytes = json.take(QStringLiteral("RxBytes")).toInteger();
+    mTransmittedBytes = json.take(QStringLiteral("TxBytes")).toInteger();
+    addTrafficReading(mReceivedBytes, mTransmittedBytes, QDateTime::currentMSecsSinceEpoch());
     mCreated = QDateTime::fromString(json.take(QStringLiteral("Created")).toString(), Qt::ISODateWithMs);
     mLastWrite = QDateTime::fromString(json.take(QStringLiteral("LastWrite")).toString(), Qt::ISODateWithMs);
     const QString lastSeenStr = json.take(QStringLiteral("LastSeen")).toString();
@@ -72,4 +73,30 @@ void PeerStatus::updateFromJson(QJsonObject &json)
             mLocation = nullptr;
         }
     }
+}
+
+void PeerStatus::addTrafficReading(qint64 received, qint64 transmitted, qint64 timeMs)
+{
+    const qint64 elapsedMs = timeMs - mReadingTimeMs;
+    if (mReadingTimeMs != 0 && elapsedMs >= 0 && elapsedMs < MinRateIntervalMs) {
+        return;
+    }
+    // The first reading, or one after the clock was set back, only serves as the new baseline.
+    if (mReadingTimeMs != 0 && elapsedMs > 0) {
+        const auto rate = [elapsedMs](qint64 bytes) {
+            return bytes < 0 ? -1.0 : static_cast<double>(bytes) * 1000.0 / static_cast<double>(elapsedMs);
+        };
+        mReceiveRates.append(rate(received - mReadingReceived));
+        mTransmitRates.append(rate(transmitted - mReadingTransmitted));
+        mRateTimes.append(static_cast<double>(timeMs));
+        while (mRateTimes.size() > MaxRateHistory) {
+            mReceiveRates.removeFirst();
+            mTransmitRates.removeFirst();
+            mRateTimes.removeFirst();
+        }
+        Q_EMIT ratesChanged();
+    }
+    mReadingReceived = received;
+    mReadingTransmitted = transmitted;
+    mReadingTimeMs = timeMs;
 }

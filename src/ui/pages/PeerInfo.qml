@@ -157,6 +157,53 @@ FormCard.FormCardPage {
     }
 
     FormCard.FormHeader {
+        visible: !page.isSelf
+        title: "Traffic"
+    }
+
+    FormCard.FormCard {
+        visible: !page.isSelf
+
+        FormCard.AbstractFormDelegate {
+            background: null
+            contentItem: ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.largeSpacing
+
+                    Label {
+                        Layout.fillWidth: true
+                        color: trafficGraph.uploadColor
+                        text: "↑ " + page.formatTraffic(page.peer?.transmitRates, page.peer?.transmittedBytes)
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignRight
+                        color: trafficGraph.downloadColor
+                        text: "↓ " + page.formatTraffic(page.peer?.receiveRates, page.peer?.receivedBytes)
+                    }
+                }
+
+                KTailctl.TrafficGraph {
+                    id: trafficGraph
+                    Layout.fillWidth: true
+                    peer: page.peer
+                }
+            }
+        }
+    }
+
+    // Latest rate, if there is one, and the total byte count.
+    function formatTraffic(rates: var, total: var): string {
+        const rate = rates?.length ? rates[rates.length - 1] : -1;
+        const totalText = Qt.locale().formattedDataSize(total ?? 0, 1, Locale.DataSizeSIFormat) + " total";
+        return rate < 0 ? totalText : trafficGraph.formatRate(rate) + " · " + totalText;
+    }
+
+    FormCard.FormHeader {
         visible: page.taildropVisible
         title: "Taildrop"
     }

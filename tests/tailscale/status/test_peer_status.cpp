@@ -94,8 +94,8 @@ private Q_SLOTS:
         static constexpr qint64 transmitted_bytes = 2048L * 1024L;
 
         QJsonObject json{
-            {QStringLiteral("ReceivedBytes"), received_bytes},
-            {QStringLiteral("TransmittedBytes"), transmitted_bytes},
+            {QStringLiteral("RxBytes"), received_bytes},
+            {QStringLiteral("TxBytes"), transmitted_bytes},
         };
 
         PeerStatus peer;
@@ -103,6 +103,37 @@ private Q_SLOTS:
 
         QCOMPARE(peer.receivedBytes(), received_bytes);
         QCOMPARE(peer.transmittedBytes(), transmitted_bytes);
+    }
+
+    static void trafficRates()
+    {
+        PeerStatus peer;
+        const QSignalSpy spy(&peer, &PeerStatus::ratesChanged);
+
+        peer.addTrafficReading(1000, 500, 10'000); // baseline
+        peer.addTrafficReading(9000, 900, 10'200); // too close, ignored
+        QCOMPARE(spy.count(), 0);
+
+        peer.addTrafficReading(5000, 1500, 12'000);
+        QCOMPARE(peer.receiveRates(), (QVariantList{2000.0}));
+        QCOMPARE(peer.transmitRates(), (QVariantList{500.0}));
+        QCOMPARE(peer.rateTimes(), (QVariantList{12'000.0}));
+
+        peer.addTrafficReading(0, 2500, 13'000); // receive counter reset
+        QCOMPARE(peer.receiveRates().constLast().toDouble(), -1.0);
+        QCOMPARE(peer.transmitRates().constLast().toDouble(), 1000.0);
+
+        peer.addTrafficReading(100, 2600, 5'000); // clock set back: new baseline
+        QCOMPARE(peer.rateTimes().size(), 2);
+        peer.addTrafficReading(200, 2700, 6'000);
+        QCOMPARE(peer.receiveRates().constLast().toDouble(), 100.0);
+
+        for (int i = 0; i < PeerStatus::MaxRateHistory; ++i) {
+            peer.addTrafficReading(200, 2700, 7'000 + (i * 1000));
+        }
+        QCOMPARE(peer.receiveRates().size(), PeerStatus::MaxRateHistory);
+        QCOMPARE(peer.transmitRates().size(), PeerStatus::MaxRateHistory);
+        QCOMPARE(peer.rateTimes().size(), PeerStatus::MaxRateHistory);
     }
 
     static void parseDateFields()

@@ -69,6 +69,8 @@ ecm_target_qml_sources(
         ui/components/DaemonError.qml
         ui/components/OperatorWarning.qml
         ui/components/PingGraph.qml
+        ui/components/TimeGraph.qml
+        ui/components/TrafficGraph.qml
         ui/pages/About.qml
         ui/pages/ExitNodeList.qml
         ui/pages/LoginProfileInfo.qml

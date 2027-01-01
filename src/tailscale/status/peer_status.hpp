@@ -8,6 +8,8 @@
 #include <QObjectBindableProperty>
 #include <QString>
 #include <QStringList>
+#include <QVariant>
+#include <QVariantList>
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <cstdint>
 #include <qtmetamacros.h>
@@ -55,6 +57,11 @@ public:
     Q_PROPERTY(QString peerRelay READ peerRelay BINDABLE bindablePeerRelay NOTIFY peerRelayChanged FINAL)
     Q_PROPERTY(qint64 receivedBytes READ receivedBytes BINDABLE bindableReceivedBytes NOTIFY receivedBytesChanged FINAL)
     Q_PROPERTY(qint64 transmittedBytes READ transmittedBytes BINDABLE bindableTransmittedBytes NOTIFY transmittedBytesChanged FINAL)
+    // Traffic rates in bytes per second, oldest first. A value of -1 marks a counter reset.
+    Q_PROPERTY(QVariantList receiveRates READ receiveRates NOTIFY ratesChanged FINAL)
+    Q_PROPERTY(QVariantList transmitRates READ transmitRates NOTIFY ratesChanged FINAL)
+    // Epoch-millisecond timestamps parallel to the rates.
+    Q_PROPERTY(QVariantList rateTimes READ rateTimes NOTIFY ratesChanged FINAL)
     Q_PROPERTY(QDateTime created READ created BINDABLE bindableCreated NOTIFY createdChanged FINAL)
     Q_PROPERTY(QDateTime lastWrite READ lastWrite BINDABLE bindableLastWrite NOTIFY lastWriteChanged FINAL)
     Q_PROPERTY(QDateTime lastSeen READ lastSeen BINDABLE bindableLastSeen NOTIFY lastSeenChanged FINAL)
@@ -90,6 +97,29 @@ public:
     }
 
     void updateFromJson(QJsonObject &json);
+
+    // Maximum number of rate samples retained for the live graph.
+    static constexpr int MaxRateHistory = 60;
+    // Readings closer together than this are merged, as rates over tiny intervals are mostly noise.
+    static constexpr qint64 MinRateIntervalMs = 900;
+
+    // Derives a rate sample from the difference to the previous reading of the byte counters.
+    void addTrafficReading(qint64 received, qint64 transmitted, qint64 timeMs);
+
+    [[nodiscard]] auto receiveRates() const noexcept -> const QVariantList &
+    {
+        return mReceiveRates;
+    }
+
+    [[nodiscard]] auto transmitRates() const noexcept -> const QVariantList &
+    {
+        return mTransmitRates;
+    }
+
+    [[nodiscard]] auto rateTimes() const noexcept -> const QVariantList &
+    {
+        return mRateTimes;
+    }
 
     // Getters
     [[nodiscard]] auto id() const noexcept -> const QString &
@@ -490,6 +520,7 @@ Q_SIGNALS:
     void peerRelayChanged();
     void receivedBytesChanged();
     void transmittedBytesChanged();
+    void ratesChanged();
     void createdChanged();
     void lastWriteChanged();
     void lastSeenChanged();
@@ -511,6 +542,14 @@ Q_SIGNALS:
     void locationChanged();
 
 private:
+    // Previous counter reading; mReadingTimeMs is 0 before the first one.
+    qint64 mReadingReceived = 0;
+    qint64 mReadingTransmitted = 0;
+    qint64 mReadingTimeMs = 0;
+    QVariantList mReceiveRates;
+    QVariantList mTransmitRates;
+    QVariantList mRateTimes;
+
     Q_OBJECT_BINDABLE_PROPERTY(PeerStatus, QString, mId, &PeerStatus::idChanged)
     Q_OBJECT_BINDABLE_PROPERTY(PeerStatus, QString, mPublicKey, &PeerStatus::publicKeyChanged)
     Q_OBJECT_BINDABLE_PROPERTY(PeerStatus, QString, mHostName, &PeerStatus::hostNameChanged)
