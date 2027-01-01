@@ -36,16 +36,18 @@ KTailctl is a GUI for monitoring and managing [Tailscale](https://tailscale.com)
 - Configurable Tailscale preferences: hostname, SSH server, shields-up mode, DNS, routing, LAN access, stateful filtering, netfilter mode, posture checking, web management interface, and more
 - Primary routes display per peer
 - Adjustable refresh interval and startup behavior
+- Ping peers with latency, connection path and a live latency graph
+- Per-peer transfer speeds, totals and traffic graphs
+- Taildrop file sending from the tray menu, peer details or via drag and drop, with progress and cancellation
+- Taildrop file receiving with a configurable target directory and handling of existing files
+- Desktop notifications when Tailscale goes online or offline and when Taildrop transfers finish or fail
 
 ### Planned
 
 These features are planned for the future (no particular order):
 
-- Speed graphs
 - Internationalization support
-- Ping peers from the UI
-- Notifications on Tailscale status changes and peer additions/removals
-- Taildrop file sending/receiving
+- Notifications on peer additions/removals
 
 > **Note:** To enable Tailscale preference changes and certain actions, register yourself as the operator first: `tailscale up --operator=$USER`
 
@@ -58,6 +60,10 @@ These features are planned for the future (no particular order):
 | Exit Nodes | Exit Node Details | Login Profiles |
 |------------|-------------------|----------------|
 | ![Exit nodes](./screenshots/exitnodes.png) | ![Exit nodes with details](./screenshots/exitnodes-details.png) | ![Login profiles](./screenshots/loginprofiles.png) |
+
+| Taildrop Send | Taildrop Receive | |
+|---------------|------------------|-|
+| ![Peer details with traffic graph and ongoing Taildrop transfer](./screenshots/peerlist-transfer.png) | ![Taildrop receiver with ongoing transfer](./screenshots/taildrop-receiver.png) | |
 
 ## Installation
 
@@ -166,7 +172,7 @@ Install the required Flatpak runtimes and tools:
 bash scripts/flatpak-deps.sh
 ```
 
-This sets up the Flathub remote, installs the KDE SDK/Platform (6.10), the Go SDK extension, and `org.flatpak.Builder`. Then build with:
+This sets up the Flathub remote, installs the KDE SDK/Platform, the Go SDK extension, and `org.flatpak.Builder`. Then build with:
 
 ```shell
 flatpak run org.flatpak.Builder --user --install --force-clean build-dir org.fkoehler.KTailctl.yml
