@@ -76,31 +76,22 @@
           };
     in
     {
+      packages = forAllSystems themesFor;
+
+      apps = forAllSystems (
+        pkgs:
+        pkgs.lib.mapAttrs (_: package: {
+          type = "app";
+          program = pkgs.lib.getExe package;
+        }) (themesFor pkgs)
+      );
+
       devShells = forAllSystems (
         pkgs:
         let
           kf = pkgs.kdePackages;
           qtPath = sub: pkgs.lib.makeSearchPath "lib/qt-6/${sub}" qtDeps;
-          qtDeps = [
-            kf.threadweaver
-            kf.qtbase
-            kf.qtdeclarative
-            kf.qtsvg
-            kf.qtwayland
-            kf.breeze-icons
-            kf.kconfig
-            kf.kcoreaddons
-            kf.kdbusaddons
-            kf.kguiaddons
-            kf.ki18n
-            kf.kiconthemes
-            kf.kirigami.unwrapped
-            kf.knotifications
-            kf.kwindowsystem
-            kf.kirigami-addons
-            kf.qqc2-desktop-style
-            kf.sonnet
-          ];
+          qtDeps = qtDepsFor pkgs;
 
           mkDevShell =
             {
