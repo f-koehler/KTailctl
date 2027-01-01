@@ -33,6 +33,10 @@
       <caption xml:lang="en-US">Tailscale peer list with selected peer details</caption>
     </screenshot>
     <screenshot>
+      <image>https://raw.githubusercontent.com/f-koehler/KTailctl/main/screenshots/peerlist-transfer.png</image>
+      <caption xml:lang="en-US">Tailscale peer list with selected peer details and ongoing transfer</caption>
+    </screenshot>
+    <screenshot>
       <image>https://raw.githubusercontent.com/f-koehler/KTailctl/main/screenshots/exitnodes.png</image>
       <caption xml:lang="en-US">Exit node list</caption>
     </screenshot>
@@ -43,6 +47,10 @@
     <screenshot>
       <image>https://raw.githubusercontent.com/f-koehler/KTailctl/main/screenshots/loginprofiles.png</image>
       <caption xml:lang="en-US">Login profile list for multi-account support</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/f-koehler/KTailctl/main/screenshots/taildrop-receiver.png</image>
+      <caption xml:lang="en-US">Taildrop receiver with ongoing transfer</caption>
     </screenshot>
     <screenshot>
       <image>https://raw.githubusercontent.com/f-koehler/KTailctl/main/screenshots/settings.png</image>
