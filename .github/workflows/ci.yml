@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # Tag must match runtime-version in org.fkoehler.KTailctl.yml.
-      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:35c53adc2de2808db013eca8962ea3d7001be57db598a0159870fa0b4931beb6
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.12@sha256:35c53adc2de2808db013eca8962ea3d7001be57db598a0159870fa0b4931beb6
       options: --privileged
     permissions:
       contents: read
