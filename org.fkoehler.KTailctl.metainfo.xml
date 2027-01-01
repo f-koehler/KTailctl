@@ -58,6 +58,38 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.24.0" date="2027-01-01" urgency="medium">
+      <description>
+        <p>A feature release adding Taildrop file sending and receiving, desktop notifications and
+          per-peer traffic graphs.</p>
+        <p>New features:</p>
+        <ul>
+          <li>Send files with Taildrop from the tray menu, the peer details page or by dragging and
+            dropping them onto a peer</li>
+          <li>Follow the progress of outgoing transfers and cancel them</li>
+          <li>Receive files with Taildrop on a new page, with a configurable target folder (in the
+            Flatpak, choose one before receiving)</li>
+          <li>Get desktop notifications when Tailscale goes online or offline and when Taildrop
+            transfers finish or fail</li>
+          <li>Show transfer speeds, totals and a live traffic graph for each peer</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>Fix the account entries in the tray menu after switching accounts and keep the current
+            account checked when clicking it</li>
+          <li>Fix the font of graph labels for some font names</li>
+        </ul>
+      </description>
+      <url>https://github.com/f-koehler/KTailctl/releases/tag/v0.24.0</url>
+      <artifacts>
+        <artifact type="source">
+          <location>https://github.com/f-koehler/KTailctl/archive/refs/tags/v0.24.0.tar.gz</location>
+        </artifact>
+        <artifact type="source">
+          <location>https://github.com/f-koehler/KTailctl/releases/download/v0.24.0/ktailctl-wrapper-vendor-v0.24.0.tar.gz</location>
+        </artifact>
+      </artifacts>
+    </release>
     <release version="0.23.1" date="2026-12-07" urgency="high">
       <description>
         <p>A patch release fixing the empty peer and exit node lists in the main window after
