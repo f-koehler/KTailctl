@@ -120,15 +120,19 @@ nix develop .#clang
 
 Go modules are fetched by the `go` command; if `go.mod` requires a newer Go than your nixpkgs provides, the shell sets `GOTOOLCHAIN=auto` so the right toolchain is downloaded automatically.
 
-The flake also provides commands that run KTailctl with a fixed KDE theme, e.g. for taking screenshots (Flathub asks for stock Breeze in light mode) or for checking how the app looks in a given theme:
+The flake also provides commands that run KTailctl with a fixed KDE theme in its own KWin, nested in your Wayland session, e.g. for taking screenshots (Flathub asks for stock Breeze in light mode) or for checking how the app looks in a given theme:
 
 ```shell
 nix run .#theme-breeze-light    # runs ./build/bin/ktailctl
 nix run .#theme-breeze-dark
-nix run .#theme-breeze-light -- ./build/bin/ktailctl --help    # run any other command
+nix run .#theme-breeze-light -- <command>    # run any other command
 ```
 
-Widget style, icons, color scheme and fonts all come from nixpkgs and nothing is read from your own setup. The program gets empty XDG directories (so its settings are not shared with your regular KTailctl) and its own D-Bus session, so it can run next to a regular instance, but it also has no tray or notification daemon. The window decoration (title bar, shadow) is drawn by your compositor and is not covered. To try another theme, add an entry to `themesFor` in `flake.nix`.
+To take a screenshot, open the page you want, then type a name in the terminal and press Enter. Spectacle saves the window, including decoration and shadow, to `screenshots/<name>.png`. Ctrl-D quits.
+
+The window starts at 800x560, within Flathub's limit of 1000x700. The nested KWin renders at your compositor's scale, so set that to 2 for HiDPI screenshots (in sway: `swaymsg output <name> scale 2`). It also needs enough room: if your compositor tiles it into a small area, make it floating or fullscreen. The screenshots show your real tailnet, so check device names before publishing them.
+
+Widget style, icons, color scheme and fonts all come from nixpkgs and nothing is read from your own setup. The program gets empty XDG directories (so its settings are not shared with your regular KTailctl) and its own D-Bus session, so it can run next to a regular instance, but it also has no tray or notification daemon. To try another theme, add an entry to `themesFor` in `flake.nix`.
 
 ### Compile
 
