@@ -56,6 +56,10 @@ jobs:
   flatpak_build:
     name: Flatpak Build
     runs-on: ubuntu-latest
+    container:
+      # Tag must match runtime-version in org.fkoehler.KTailctl.yml.
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:35c53adc2de2808db013eca8962ea3d7001be57db598a0159870fa0b4931beb6
+      options: --privileged
     permissions:
       contents: read
     steps:
@@ -69,25 +73,15 @@ jobs:
       - name: Vendor Go dependencies.
         run: go mod vendor
         working-directory: src/tailscale/wrapper
-      - name: Update apt cache.
-        run: sudo apt-get update -yq
-      - name: Install flatpak-builder
-        run: sudo apt-get install -yq flatpak-builder flatpak appstream
-      - name: Show flatpak-builder version
-        run: flatpak-builder --version
-      - name: Install flatpak dependencies
-        run: ./scripts/flatpak-deps.sh
       - name: Validate manifest
-        run: |
-          flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
-          manifest org.fkoehler.KTailctl.yml
-      - name: Validate manifest
-        run: |
-          flatpak run org.flathub.flatpak-external-data-checker \
-          --check-outdated org.fkoehler.KTailctl.yml
+        run: flatpak-builder-lint manifest org.fkoehler.KTailctl.yml
+      - name: Check for outdated sources
+        uses: docker://ghcr.io/flathub/flatpak-external-data-checker@sha256:2f433e4fc2d2db0ef1a8750d41c63f5bde7af669b6a4be8ff8fa44ee58941ef7 # latest
+        with:
+          args: --check-outdated org.fkoehler.KTailctl.yml
       - name: Build
         run: |
-          flatpak-builder --user --force-clean \
+          flatpak-builder --user --force-clean --disable-rofiles-fuse \
           build-dir org.fkoehler.KTailctl.yml
   lint:
     name: Lint (${{ matrix.linter }})
