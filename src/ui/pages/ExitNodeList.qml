@@ -36,9 +36,9 @@ Kirigami.ScrollablePage {
         page.selectedId = nodeId;
         // Drop any existing detail column so we always have exactly one.
         stack.pop(page);
-        const detail = stack.push(peerInfoComponent, {
+        const detail = stack.push(peerInfoComponent.createObject(null, {
             peer: KTailctl.Tailscale.status.peerWithId(nodeId)
-        });
+        }));
         detail.closeRequested.connect(page.closeDetail);
     }
 
@@ -143,6 +143,7 @@ Kirigami.ScrollablePage {
 
     ListView {
         id: nodeListView
+        currentIndex: -1
 
         model: mullvadFilter
 

@@ -56,9 +56,9 @@ FormCard.FormCardPage {
                             onClicked: {
                                 const stack = applicationWindow().pageStack;
                                 stack.pop(page);
-                                const detail = stack.push(pageLoginProfileInfo, {
+                                const detail = stack.push(pageLoginProfileInfo.createObject(null, {
                                     loginProfile: KTailctl.Tailscale.loginProfileWithId(id)
-                                });
+                                }));
                                 detail.closeRequested.connect(page.closeDetail);
                             }
                         }
