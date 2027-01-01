@@ -110,7 +110,7 @@ FormCard.FormCardPage {
         }
         FormCard.FormSwitchDelegate {
             id: switchNotificationsTaildropReceiveCompleted
-            text: "Taildrop Receive completed"
+            text: "Taildrop receive completed"
             checked: KTailctl.Config.notificationTaildropReceiveCompleted
             onCheckedChanged: {
                 KTailctl.Config.notificationTaildropReceiveCompleted = switchNotificationsTaildropReceiveCompleted.checked;
@@ -118,7 +118,7 @@ FormCard.FormCardPage {
         }
         FormCard.FormSwitchDelegate {
             id: switchNotificationsTaildropReceiveFailed
-            text: "Taildrop Receive Failed"
+            text: "Taildrop receive Failed"
             checked: KTailctl.Config.notificationTaildropReceiveFailed
             onCheckedChanged: {
                 KTailctl.Config.notificationTaildropReceiveFailed = switchNotificationsTaildropReceiveFailed.checked;
