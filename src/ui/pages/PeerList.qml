@@ -44,9 +44,9 @@ Kirigami.ScrollablePage {
         page.selectedId = peerId;
         // Drop any existing detail column so we always have exactly one.
         stack.pop(page);
-        const detail = stack.push(peerInfoComponent, {
+        const detail = stack.push(peerInfoComponent.createObject(null, {
             peer: KTailctl.Tailscale.status.peerWithId(peerId)
-        });
+        }));
         detail.closeRequested.connect(page.closeDetail);
     }
 
@@ -331,6 +331,7 @@ Kirigami.ScrollablePage {
 
     ListView {
         id: peerListView
+        currentIndex: -1
 
         model: tagFilter
 
