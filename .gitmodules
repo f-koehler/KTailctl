@@ -1,0 +1,3 @@
+[submodule "external/fuzztest"]
+	path = tests/fuzzing/fuzztest
+	url = https://github.com/google/fuzztest.git

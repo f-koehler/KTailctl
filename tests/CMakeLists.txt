@@ -37,6 +37,7 @@ endfunction()
 add_subdirectory(tailscale)
 add_subdirectory(tray_icon)
 add_subdirectory(util)
+add_subdirectory(fuzzing)
 
 add_ktailctl_test(test_property_list_model
     SOURCES
